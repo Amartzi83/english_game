@@ -5,8 +5,12 @@
 כל מילה מוצגת עם תמונה, תרגום והשמעה. אחר כך משלימים אותיות חסרות (3 אפשרויות), ובכל שלב חסרות עוד אותיות, עד הכתבה של המילה כולה.
 המשחק עוקב אחרי ההתקדמות, נותן נקודות ותגים, ומחזיר לתרגול מילים שהיו קשות.
 
-**הרשימה הנוכחית (כלי מטבח):** fork, pan, plate, knife, pot, spoon, mixer, blender, oven, bowl, glass, tablespoon, baking pan, stove, microwave, ladle, spatula, grater.
+**הרשימה הנוכחית (כלי מטבח):** fork, pan, plate, knife, pot, spoon, mixer, blender, oven, bowl, glass, cup, tablespoon, baking pan, stove, microwave, ladle, spatula, grater.
 
-לשחק: לפתוח את `index.html` בדפדפן, או דרך GitHub Pages של הריפו.
+לשחק: https://amartzi83.github.io/english_game/
+
+**התקנה כאפליקציה במכשיר** (עובד גם בלי אינטרנט אחרי ההתקנה):
+- אנדרואיד (Chrome): לפתוח את הקישור וללחוץ על "📲 התקנת האפליקציה", או בתפריט ⋮ ← "התקנת אפליקציה".
+- אייפון / אייפד (Safari): לפתוח את הקישור, ללחוץ על כפתור השיתוף ← "הוספה למסך הבית".
 
 להחלפת המילים: לערוך את `WORD_LISTS` בתחילת הסקריפט ב-`index.html`.
