@@ -5,7 +5,7 @@
 כל מילה מוצגת עם תמונה, תרגום והשמעה. אחר כך משלימים אותיות חסרות (3 אפשרויות), ובכל שלב חסרות עוד אותיות, עד הכתבה של המילה כולה.
 המשחק עוקב אחרי ההתקדמות, נותן נקודות ותגים, ומחזיר לתרגול מילים שהיו קשות.
 
-**הרשימה הנוכחית:** good, better, best, next, call, wait, choose, more, information.
+**הרשימה הנוכחית (כלי מטבח):** fork, pan, plate, knife, pot, spoon, mixer, blender, oven, bowl, glass, tablespoon, baking pan, stove, microwave, ladle, spatula, grater.
 
 לשחק: לפתוח את `index.html` בדפדפן, או דרך GitHub Pages של הריפו.
 
