@@ -1,5 +1,5 @@
 // Lets the installed app open offline, and picks up new versions of the game when online.
-const CACHE = 'english-game-v1';
+const CACHE = 'english-game-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
