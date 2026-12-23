@@ -357,6 +357,54 @@ form.dict { display: flex; flex-direction: column; align-items: center; gap: 14p
 .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--slot-edge); }
 .dots i.on { background: var(--ink); }
 
+/* Conversations: a chat with the pizzeria (or anyone), the child answers */
+.convs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.conv-card {
+  background: var(--card); border: 2px solid transparent; border-radius: 18px; box-shadow: var(--shadow); padding: 14px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; min-width: 0;
+}
+.conv-card:hover { border-color: var(--ink); }
+.conv-card .ci { font-size: 2.2rem; line-height: 1.1; }
+.conv-card b { font-size: 1.1rem; }
+.conv-card small { color: var(--muted); }
+.conv-card.soon { box-shadow: none; background: transparent; border: 2px dashed var(--slot-edge); cursor: default; }
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.msg { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
+.msg.me { align-self: flex-start; }
+.msg.them { align-self: flex-end; flex-direction: row-reverse; }
+.msg .who { font-size: 1.8rem; line-height: 1; flex: none; }
+.bubble {
+  background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 10px 14px; min-width: 0;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.msg.me .bubble { background: var(--good-soft); border-bottom-right-radius: 6px; }
+.msg.them .bubble { border-bottom-left-radius: 6px; }
+.bubble .en-line { direction: ltr; text-align: left; font-size: 1.2rem; line-height: 1.6; color: var(--fg); }
+.bubble .he-line { color: var(--muted); font-size: .95rem; }
+.bubble .tools { display: flex; gap: 8px; align-items: center; }
+.bubble .tools button { border: none; background: var(--slot); color: var(--ink); border-radius: 99px; padding: 2px 10px; font-size: .85rem; font-weight: 600; }
+.w { cursor: pointer; border-bottom: 2px dotted var(--slot-edge); border-radius: 2px; }
+.w:hover, .w.open { background: var(--tile); color: var(--tile-fg); }
+.gapw { display: inline-block; min-width: 3.5em; border-bottom: 3px dashed var(--ink); color: var(--ink); text-align: center; font-weight: 700; }
+.turn { background: var(--card); border-radius: 18px; box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 10px; border: 3px solid var(--tile); }
+.turn .en-line { direction: ltr; text-align: left; font-size: 1.25rem; }
+.turn .opts { display: flex; flex-wrap: wrap; gap: 8px; direction: ltr; }
+.turn .opts button {
+  border: none; border-radius: 14px; padding: 10px 16px; background: var(--tile); color: var(--tile-fg);
+  box-shadow: inset 0 -4px 0 var(--tile-edge); font: 600 1.15rem var(--font-display);
+}
+.turn .opts.sentences { flex-direction: column; }
+.turn .opts.sentences button { text-align: left; font-family: var(--font-body); font-weight: 500; }
+.turn .opts button:disabled { opacity: .35; filter: grayscale(1); }
+.conv-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.word-pop {
+  position: absolute; z-index: 30; background: var(--fg); color: var(--paper); border-radius: 14px; padding: 8px 12px;
+  box-shadow: var(--shadow); display: flex; gap: 10px; align-items: center; max-width: calc(100vw - 32px); animation: popin .18s ease-out;
+}
+@keyframes popin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.word-pop b { font: 600 1.15rem var(--font-display); direction: ltr; }
+.word-pop button { border: none; background: rgba(255,255,255,.18); color: inherit; border-radius: 99px; padding: 2px 8px; }
+
 /* Toast */
 .toast {
   position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
@@ -498,6 +546,8 @@ details.item { background: var(--card); border-radius: 12px; padding: 8px 12px; 
 <div id="toast-root" dir="rtl" lang="he" aria-live="polite"></div>
 
 <script src="../hs.js"></script>
+<!-- Conversations: each file adds one scene -->
+<script src="conversations/pizza.js"></script>
 <script>
 // ---- Word list. To change the words, replace this list (a new id starts everyone's progress fresh). ----
 const WORD_LISTS = [{
@@ -866,6 +916,7 @@ function showHome() {
     <div class="tip"><p>${esc(tip.text)}</p>
       ${tip.act ? `<button class="btn small" data-act="${tip.act}" ${tip.lv != null ? `data-lv="${tip.lv}"` : ''}>${tip.label}</button>` : ''}</div>
     <div class="levels">${levelsHTML}</div>
+    ${convListHTML()}
     <section class="notebook"><h2>${list().name} · ${list().words.length} מילים</h2><ol>${list().words.map(w => `<li><span class="en">${w.en}</span><span class="he-s">${w.he}</span></li>`).join('')}</ol></section>`, 'home');
 }
 
@@ -1256,6 +1307,176 @@ function recordFeel(f) {
   document.getElementById('feel').innerHTML = `<p>${reply}</p>`;
 }
 
+// ---------- Conversations: short chats in everyday places ----------
+const CONVS = window.CONVERSATIONS || [];
+function convStat(id) { P.convs = P.convs || {}; return P.convs[id] || (P.convs[id] = { plays: 0, best: 0, last: 0, lastScore: null, total: 0, hard: {} }); }
+function convListHTML() {
+  if (!CONVS.length) return '';
+  return `<h2 class="section-title">💬 שיחות באנגלית</h2>
+    <div class="convs">
+      ${CONVS.map(c => { const st = (P.convs || {})[c.id];
+        return `<button class="conv-card" data-act="conv" data-id="${c.id}"><span class="ci" aria-hidden="true">${c.icon}</span>
+          <b>${c.title}</b><small>${c.desc}</small>${starsHTML(st ? st.best : 0)}</button>`; }).join('')}
+      <div class="conv-card soon" aria-disabled="true"><span class="ci" aria-hidden="true">🛒</span><b>בקרוב</b><small>עוד שיחות בדרך</small></div>
+    </div>`;
+}
+// Every word can be tapped to see what it means.
+function wordsHTML(text) {
+  return esc(text).replace(/[A-Za-z']+/g, m => `<span class="w" data-w="${m.toLowerCase()}">${m}</span>`);
+}
+function fillVars(text, C) { return text.replace(/\{(\w+)\}/g, (_, k) => C.vars[k] || ''); }
+function heVars(text, C) { return text.replace(/\{(\w+)\}/g, (_, k) => C.c.values[C.vars[k]] || C.vars[k] || ''); }
+function startConv(id) {
+  const c = CONVS.find(x => x.id === id);
+  if (!c) return showHome();
+  S.conv = { c, i: 0, vars: {}, lines: [], mistake: false, firstTry: 0, turns: c.steps.filter(s => s.who === 'me').length, hard: [], busy: false };
+  markToday();
+  renderConv();
+  advanceConv();
+}
+function bubbleHTML(line, n) {
+  const C = S.conv, me = line.who === 'me';
+  return `<div class="msg ${line.who}"><span class="who" aria-hidden="true">${me ? avatarOf(P) : C.c.them.icon}</span>
+    <div class="bubble"><div class="en-line">${wordsHTML(line.en)}</div>
+      <div class="he-line" ${P.convHe ? '' : 'hidden'} data-he="${n}">${esc(line.he)}</div>
+      <div class="tools"><button data-act="conv-say" data-n="${n}">🔊</button><button data-act="conv-he" data-n="${n}">תרגום</button></div></div></div>`;
+}
+function turnHTML() {
+  const C = S.conv, step = C.c.steps[C.i];
+  if (!step || step.who !== 'me' || C.busy) return '';
+  const sentence = step.pick ? '' : `<div class="en-line">${wordsHTML(step.en.split('___')[0])}<span class="gapw">?</span>${wordsHTML(step.en.split('___')[1] || '')}</div>`;
+  return `<div class="turn" id="turn"><p class="prompt">${step.pick ? 'מה עונים? בחרו משפט:' : 'השלימו את המשפט:'}</p>${sentence}
+    <div class="opts ${step.pick ? 'sentences' : ''}">${shuffle(step.options).map(o => `<button data-act="conv-pick" data-v="${esc(o)}" ${C.tried && C.tried.includes(o) ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
+    <p class="feedback" id="conv-msg" aria-live="polite"></p></div>`;
+}
+function renderConv() {
+  const C = S.conv;
+  show(`${topBar(true)}
+    <div class="conv-bar"><h2 class="section-title">${C.c.icon} ${C.c.title}</h2>
+      <button class="icon-btn" data-act="conv-he-all">${P.convHe ? 'הסתרת התרגום' : 'הצגת תרגום'}</button></div>
+    <p class="setting-note">לוחצים על מילה כדי לראות מה היא אומרת. 🔊 משמיע את המשפט שוב.</p>
+    <div class="chat" id="chat">${C.lines.map((l, n) => bubbleHTML(l, n)).join('')}</div>
+    <div id="turn-slot">${turnHTML()}</div>`, 'conv');
+}
+function addLine(line) {
+  const C = S.conv;
+  C.lines.push(line);
+  document.getElementById('chat').insertAdjacentHTML('beforeend', bubbleHTML(line, C.lines.length - 1));
+  document.getElementById('chat').lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+// Plays a line; calls done() when it finishes.
+function playLine(text, done) {
+  const clip = (window.CONV_AUDIO || {})[text.toLowerCase()] || AUDIO[text.toLowerCase()];
+  let called = false;
+  const finish = () => { if (!called) { called = true; if (done) done(); } };
+  if (canSpeak) speechSynthesis.cancel();
+  if (player) { player.onended = null; player.pause(); }
+  if (clip) {
+    player = new Audio(clip);
+    player.onended = finish;
+    const p = player.play();
+    if (p && p.catch) p.catch(() => setTimeout(finish, 600));
+    setTimeout(finish, 9000);
+    return;
+  }
+  if (canSpeak) {
+    try { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 0.85; u.onend = finish; speechSynthesis.speak(u); setTimeout(finish, 9000); return; } catch (e) {}
+  }
+  setTimeout(finish, 800);
+}
+// Shows and reads the other side's lines, until it is the child's turn.
+function advanceConv() {
+  const C = S.conv;
+  const step = C.c.steps[C.i];
+  if (!step) return finishConv();
+  if (step.who === 'me') {
+    C.tried = []; C.mistake = false; C.shownAt = Date.now();
+    document.getElementById('turn-slot').innerHTML = turnHTML();
+    document.getElementById('turn').scrollIntoView({ behavior: 'smooth', block: 'end' });
+    return;
+  }
+  const line = { who: 'them', en: fillVars(step.en, C), he: heVars(step.he, C) };
+  addLine(line);
+  C.busy = true;
+  playLine(line.en, () => { if (S.conv !== C) return; C.busy = false; C.i++; advanceConv(); });
+}
+function convPick(v) {
+  const C = S.conv, step = C.c.steps[C.i];
+  if (!step || C.busy) return;
+  const ok = step.right.includes(v);
+  logAnswer('conv:' + C.c.id, ok, Date.now() - C.shownAt, 'conv');
+  if (!ok) {
+    sndBad();
+    C.mistake = true; C.tried.push(v);
+    if (!C.hard.includes(step.hint)) C.hard.push(step.hint);
+    document.getElementById('turn-slot').innerHTML = turnHTML();
+    const m = document.getElementById('conv-msg');
+    m.className = 'feedback bad'; m.innerHTML = `💡 ${esc(step.hint)}`;
+    return;
+  }
+  sndGood();
+  if (!C.mistake) { C.firstTry++; addXP(3); }
+  if (step.save) C.vars[step.save] = v;
+  const en = step.pick ? v : step.en.replace('___', v);
+  const line = { who: 'me', en, he: heVars(step.he, C) };
+  document.getElementById('turn-slot').innerHTML = '';
+  addLine(line);
+  C.busy = true;
+  playLine(en, () => { if (S.conv !== C) return; C.busy = false; C.i++; advanceConv(); });
+}
+function finishConv() {
+  const C = S.conv, st = convStat(C.c.id);
+  const ratio = C.turns ? C.firstTry / C.turns : 1;
+  const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
+  st.plays++; st.best = Math.max(st.best, stars); st.last = Date.now(); st.lastScore = C.firstTry; st.total = C.turns;
+  C.hard.forEach(hint => { st.hard[hint] = (st.hard[hint] || 0) + 1; });
+  addXP(10);
+  save(); sndWin();
+  document.getElementById('turn-slot').innerHTML = `<div class="card done-card">
+      <h2>${ratio === 1 ? 'שיחה מושלמת' : 'כל הכבוד'}, ${esc(P.name)}!</h2>
+      ${starsHTML(stars, 'big-stars')}
+      <p>${C.firstTry} מתוך ${C.turns} תשובות נכונות בניסיון הראשון.</p>
+      <p class="setting-note">עכשיו נסו להגיד את המשפטים שלכם בקול, יחד עם ההקלטה.</p>
+    </div>
+    <div class="row">
+      <button class="btn" data-act="conv-replay">🔊 להשמיע את כל השיחה</button>
+      <button class="btn soft" data-act="conv" data-id="${C.c.id}">לשחק שוב</button>
+      <button class="btn soft" data-act="home">לתפריט</button>
+    </div>`;
+}
+function replayConv() {
+  const C = S.conv;
+  let n = 0;
+  const next = () => {
+    if (S.conv !== C || n >= C.lines.length) return;
+    const el = document.querySelectorAll('#chat .msg')[n];
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    playLine(C.lines[n++].en, next);
+  };
+  next();
+}
+// The little box with a word's meaning.
+function closeWordPop() { const p = document.getElementById('word-pop'); if (p) p.remove(); document.querySelectorAll('.w.open').forEach(x => x.classList.remove('open')); }
+function openWordPop(el) {
+  closeWordPop();
+  const w = el.dataset.w, he = (window.CONV_DICT || {})[w] || (wordBy(w) || {}).he || 'אין עדיין תרגום';
+  el.classList.add('open');
+  const pop = document.createElement('div');
+  pop.className = 'word-pop'; pop.id = 'word-pop'; pop.dir = 'rtl';
+  pop.innerHTML = `<b>${esc(el.textContent)}</b><span>${esc(he)}</span><button data-act="word-say" data-say="${esc(el.textContent)}" aria-label="השמעה">🔊</button>`;
+  document.body.appendChild(pop);
+  const r = el.getBoundingClientRect(), pw = pop.offsetWidth;
+  pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
+  pop.style.left = Math.max(16, Math.min(window.scrollX + r.left + r.width / 2 - pw / 2, window.scrollX + document.documentElement.clientWidth - pw - 16)) + 'px';
+}
+document.addEventListener('click', e => {
+  const w = e.target.closest('.w');
+  if (w) { e.stopPropagation(); return openWordPop(w); }
+  const say = e.target.closest('#word-pop [data-act="word-say"]');
+  if (say) { speak(say.dataset.say); return; }
+  if (!e.target.closest('#word-pop')) closeWordPop();
+}, true);
+
 // ---------- Tests that a parent sends ----------
 function assignTitle(a) { return a.title || `מבחן ב${list().name}`; }
 // A misspelling the child might make: swapped letters, a changed vowel, a dropped silent letter or a doubled letter.
@@ -1561,6 +1782,18 @@ function feelSummary(p) {
   return `<p><b>💬 איך ${G(p, 'הרגישה', 'הרגיש')} בסוף התרגול</b> <span class="setting-note">(5 האחרונים, מהישן לחדש)</span><br>
     ${last.map(x => `<span title="${fmtDate(x.t)} · ${esc(x.lv)} · ${x.pct}% בניסיון ראשון">${FEEL[x.f]}</span>`).join(' ← ')}</p>`;
 }
+function convReport(p) {
+  if (!CONVS.length) return '';
+  const rows = CONVS.map(c => {
+    const st = (p.convs || {})[c.id];
+    if (!st || !st.plays) return `<tr><td>${c.icon} ${c.title}</td><td colspan="4">${G(p, 'עוד לא ניסתה', 'עוד לא ניסה')}</td></tr>`;
+    return `<tr><td>${c.icon} ${c.title}</td><td class="tn">${st.plays}</td><td>${starsHTML(st.best)}</td><td class="tn">${st.lastScore}/${st.total}</td><td>${fmtDate(st.last)}</td></tr>`;
+  }).join('');
+  const hard = CONVS.flatMap(c => Object.entries(((p.convs || {})[c.id] || {}).hard || {}).map(([h, n]) => `${c.icon} ${esc(h)} (${n})`));
+  return `<div class="rep-box"><h4>💬 שיחות באנגלית</h4>
+    <div class="table-wrap"><table class="ptable"><tr><th>שיחה</th><th>פעמים</th><th>הכי טוב</th><th>אחרון: נכון בניסיון ראשון</th><th>תאריך</th></tr>${rows}</table></div>
+    ${hard.length ? `<p class="rep-weak">🔸 <b>איפה היה קשה:</b> ${hard.join(' · ')}</p>` : ''}</div>`;
+}
 function parentReport(p) {
   const A = analyze(p);
   const tk = list().id;
@@ -1584,6 +1817,7 @@ function parentReport(p) {
     </div>
     <div class="rep-box g-${A.guess.lv}"><h4>${A.guess.icon} ${G(p, 'מנחשת', 'מנחש')} או באמת ${G(p, 'יודעת', 'יודע')}? · ${A.guess.title}</h4><p>${A.guess.text}</p></div>
     <div class="rep-box"><h4>⏱️ דקות במשחק, 7 הימים האחרונים</h4>${weekChart(A.week)}</div>
+    ${convReport(p)}
     <div class="rep-box"><h4>🔤 מצב לפי מילה</h4>
       <div class="table-wrap"><table class="ptable"><tr><th>מילה</th><th>תשובות</th><th>טעויות</th><th>דיוק אחרון</th><th>בהכתבה</th><th>מצב</th><th>מגמה</th></tr>
       ${A.words.map(x => `<tr class="st-${x.state.k}"><td class="en">${x.w.en}</td><td class="tn">${x.n}</td><td class="tn">${x.wrong}</td><td class="tn">${x.n ? pct(x.recentA) : '—'}</td><td class="tn">${pct(x.dictAcc)}</td><td>${x.state.label}</td><td>${x.trend.label}</td></tr>`).join('')}
@@ -1770,6 +2004,12 @@ const ACT = {
   hint: () => hint(),
   'dict-next': () => { S.qi++; nextScreen(); },
   feel: b => recordFeel(b.dataset.f),
+  conv: b => startConv(b.dataset.id),
+  'conv-pick': b => convPick(b.dataset.v),
+  'conv-say': b => { const l = S.conv && S.conv.lines[+b.dataset.n]; if (l) playLine(l.en); },
+  'conv-he': b => { const el = document.querySelector(`[data-he="${b.dataset.n}"]`); if (el) el.hidden = !el.hidden; },
+  'conv-he-all': () => { P.convHe = !P.convHe; save(); document.querySelectorAll('[data-he]').forEach(x => { x.hidden = !P.convHe; }); document.querySelector('[data-act="conv-he-all"]').textContent = P.convHe ? 'הסתרת התרגום' : 'הצגת תרגום'; },
+  'conv-replay': () => replayConv(),
   'run-assign': b => runAssigned(b.dataset.id),
   'send-result': () => S.lastResult && shareLink(`${baseUrl()}#result=${enc64(S.lastResult)}`, `התוצאה של ${S.lastResult.name} במבחן: ${S.lastResult.pct}%`),
   'inbox-to': b => { const p = profileById(b.dataset.id); addAssignment(p, DB.inbox); DB.inbox = null; P = p; DB.current = p.id; save(); showHome(); },
@@ -1785,7 +2025,7 @@ const ACT = {
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
-  ACT[b.dataset.act](b);
+  if (ACT[b.dataset.act]) ACT[b.dataset.act](b);
 });
 // Letter keys pick an answer on the fill-in screens.
 document.addEventListener('keydown', e => {

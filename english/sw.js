@@ -1,6 +1,6 @@
 // Lets the installed app open offline, and picks up new versions of the game when online.
-const CACHE = 'english-game-v4';
-const CORE = ['./', './index.html'];
+const CACHE = 'english-game-v5';
+const CORE = ['./', './index.html', './conversations/pizza.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)));
@@ -24,7 +24,12 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  // Icons and fonts: saved copy first.
+  // The game's own files (like conversations): newest when online, saved copy when offline.
+  if (new URL(req.url).origin === location.origin) {
+    e.respondWith(fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; }).catch(() => caches.match(req)));
+    return;
+  }
+  // Fonts: saved copy first.
   e.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
