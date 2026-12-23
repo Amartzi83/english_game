@@ -161,7 +161,7 @@ textarea.text-in { font: 400 .8rem/1.4 monospace; direction: ltr; }
 <script src="math/js/gate.js"></script>
 <script>
 const app = document.getElementById('app');
-const APP_VERSION = '23.12.2026 · שיחות 3';
+const APP_VERSION = '23.12.2026 · הכנה למבחן';
 const AVATARS = [
   { id: 'fox', e: '🦊', name: 'פוקסי' }, { id: 'unicorn', e: '🦄', name: 'קשתית' },
   { id: 'panda', e: '🐼', name: 'פנדי' }, { id: 'cat', e: '🐱', name: 'מיצי' },
@@ -212,7 +212,7 @@ function englishSummary(p) {
     pending: (p.assign || []).filter(a => a.status === 'pending').length
   };
 }
-const MATH_TOPICS = { pi: 'פי כמה?', fractions: 'שברים', decimals: 'מבנה עשרוני', vertical: 'כפל במאונך', word: 'בעיות מילוליות' };
+const MATH_TOPICS = { pi: 'פי כמה?', fractions: 'שברים', decimals: 'מבנה עשרוני', vertical: 'כפל במאונך', word: 'בעיות מילוליות', bignum: 'מספרים גדולים', fracprep: 'שברים – הכנה למבחן' };
 function mathSummary(p) {
   if (!p) return null;
   const topics = Object.entries(p.topics || {});

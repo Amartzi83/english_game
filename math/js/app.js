@@ -125,7 +125,8 @@
     if (q.vertical) nums.push(q.vertical[0] * q.vertical[1]);
     return nums.length ? Math.max.apply(null, nums) : 0;
   }
-  const capExempt = topic => topic.id === 'decimals';
+  // נושאים שהחומר שלהם עובר את 100 (מספרים גדולים, שברים להכנה למבחן) לא מוגבלים
+  const capExempt = topic => topic.id === 'decimals' || topic.noCap;
   const blockedCache = {};
   // מיומנות שאי אפשר לתרגל בה בלי לעבור את 100 (למשל דו-ספרתי × דו-ספרתי)
   function skillAllowed(topic, skill) {
@@ -727,6 +728,7 @@
     if (v === undefined || v === null) return '';
     if (q.type === 'fraction') return U.frac(v);
     if (q.type === 'decimal') return `<span dir="ltr">${U.esc(v)}</span>`;
+    if (typeof v === 'number' && Math.abs(v) >= 10000) return `<span dir="ltr">${v.toLocaleString('en-US')}</span>`;
     return U.esc(String(v));
   }
   function isRight(q, v) {

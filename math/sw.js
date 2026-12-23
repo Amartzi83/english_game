@@ -1,6 +1,6 @@
 // עבודה גם בלי אינטרנט. כשמעדכנים קבצים – מעלים את מספר הגרסה
-const CACHE = 'mathgame-v8';
-const FILES = ['./', 'index.html', 'css/style.css', 'js/util.js', 'js/app.js', 'js/topics/pi.js', 'js/topics/fractions.js', 'js/topics/decimals.js', 'js/topics/vertical.js', 'js/topics/word.js', 'js/scratchpad.js', 'js/calc.js', 'js/gate.js', 'icons/icon.svg', 'icons/icon-192.png'];
+const CACHE = 'mathgame-v9';
+const FILES = ['./', 'index.html', 'css/style.css', 'js/util.js', 'js/app.js', 'js/topics/pi.js', 'js/topics/fractions.js', 'js/topics/decimals.js', 'js/topics/vertical.js', 'js/topics/word.js', 'js/topics/bignum.js', 'js/topics/fracprep.js', 'js/scratchpad.js', 'js/calc.js', 'js/gate.js', 'icons/icon.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));

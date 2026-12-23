@@ -441,3 +441,12 @@ body.calc-locked .calc-btn { opacity: .45; }
 .feel-b.primary:disabled { opacity: 1; }
 .calc-screen { direction: ltr; unicode-bidi: isolate; }
 .calc-expr, .calc-val { direction: ltr; unicode-bidi: plaintext; text-align: right; }
+
+/* טבלת ערך המקום (מספרים גדולים) */
+.pv { display: flex; justify-content: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+.pv > div { background: #f1f0ff; border-radius: 12px; padding: 6px 10px; text-align: center; }
+.pv b { display: block; font-size: .8em; color: var(--muted); }
+.pv-d { display: flex; gap: 4px; justify-content: center; font-weight: 800; font-size: 1.3em; }
+.pv-d span { min-width: 1.1em; }
+.pv-d .pv-off { opacity: .25; }
+.fr-table { max-width: 320px; margin: 10px auto; }
