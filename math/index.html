@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>הרפתקאות החשבון</title>
+  <meta name="description" content="משחק חשבון אינטראקטיבי לכיתה ה׳ – לומדים, מתרגלים ונבחנים עם דמות מלווה">
+  <meta name="theme-color" content="#6c5ce7">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Home School">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar" class="topbar hidden">
+    <button id="tb-name" class="tb-btn" title="החלפת שחקן"></button>
+    <span id="tb-stars" class="tb-stars"></span>
+    <span class="tb-spacer"></span>
+    <button id="tb-scratch" class="tb-btn" title="דף עזר">📝</button>
+    <button id="tb-calc" class="tb-btn calc-btn" title="מחשבון">🧮</button>
+    <button id="tb-sound" class="tb-btn" title="צליל">🔊</button>
+    <button id="tb-home" class="tb-btn" title="בית">🏠</button>
+  </header>
+
+  <main id="screen" class="screen"></main>
+
+  <div id="buddy" class="buddy hidden" title="לחצו עליי!">
+    <div class="bubble hide"></div>
+    <div class="buddy-av"></div>
+  </div>
+
+  <!-- כלים משותפים -->
+  <script src="js/util.js"></script>
+  <!-- נושאי לימוד: כל נושא בקובץ משלו. נושא חדש? מוסיפים כאן שורה -->
+  <script src="js/topics/pi.js"></script>
+  <script src="js/topics/fractions.js"></script>
+  <script src="js/topics/decimals.js"></script>
+  <script src="js/topics/vertical.js"></script>
+  <script src="js/topics/word.js"></script>
+  <!-- דף עזר לחישובים -->
+  <script src="js/scratchpad.js"></script>
+  <script src="js/calc.js"></script>
+  <!-- כניסת הורים -->
+  <script src="js/gate.js"></script>
+  <!-- מנוע המשחק -->
+  <script src="js/app.js"></script>
+</body>
+</html>

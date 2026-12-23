@@ -1,6 +1,8 @@
-// Lets the installed app open offline, and picks up new versions of the game when online.
-const CACHE = 'english-game-v2';
+// Home School entry screen: opens offline, and picks up new versions when online.
+// The English and Math games have their own workers in their folders, so this one leaves their files alone.
+const CACHE = 'home-school-v1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const BASE = new URL('./', self.location).pathname;
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)));
@@ -8,14 +10,14 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('home-school-') && k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 
 self.addEventListener('fetch', e => {
-  const req = e.request;
+  const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET') return;
-  // The game page: newest version when online, the saved copy when offline.
+  if (url.origin === location.origin && url.pathname.slice(BASE.length).includes('/')) return; // english/ and math/
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req, { cache: 'no-cache' })
@@ -24,7 +26,6 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  // Icons and fonts: saved copy first.
   e.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }

@@ -1,7 +1,7 @@
 {
-  "name": "מילים באנגלית",
-  "short_name": "אנגלית",
-  "description": "משחק לימוד מילים באנגלית לילדים",
+  "name": "Home School",
+  "short_name": "Home School",
+  "description": "בית ספר ביתי: אנגלית ומתמטיקה במקום אחד",
   "lang": "he",
   "dir": "rtl",
   "start_url": "./",
