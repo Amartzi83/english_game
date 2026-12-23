@@ -396,14 +396,9 @@ form.dict { display: flex; flex-direction: column; align-items: center; gap: 14p
 .turn .opts.sentences { flex-direction: column; }
 .turn .opts.sentences button { text-align: left; font-family: var(--font-body); font-weight: 500; }
 .turn .opts button:disabled { opacity: .35; filter: grayscale(1); }
-.turn .opt { position: relative; display: inline-flex; }
-.turn .opts.sentences .opt { display: flex; }
-.turn .opts.sentences .opt > button:first-child { flex: 1; padding-right: 44px; }
-.turn .opt .opt-he {
-  position: absolute; top: -8px; right: -8px; width: 30px; height: 30px; padding: 0; border-radius: 50%;
-  background: var(--ink); color: var(--card); box-shadow: var(--shadow); font: 700 .9rem var(--font-body);
-}
-.turn .opts.sentences .opt .opt-he { top: 50%; right: 8px; transform: translateY(-50%); }
+.turn .opts button.open { outline: 3px solid var(--ink); outline-offset: 2px; }
+.turn .opts button .opt-tr { display: block; direction: rtl; text-align: center; font: 500 .9rem var(--font-body); opacity: .85; margin-top: 2px; }
+.turn .opts.sentences button .opt-tr { text-align: right; }
 .conv-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .word-pop {
   position: absolute; z-index: 30; background: var(--fg); color: var(--paper); border-radius: 14px; padding: 8px 12px;
@@ -1349,7 +1344,7 @@ function bubbleHTML(line, n) {
       <div class="he-line" ${P.convHe ? '' : 'hidden'} data-he="${n}">${esc(line.he)}</div>
       <div class="tools"><button data-act="conv-say" data-n="${n}">🔊</button><button data-act="conv-he" data-n="${n}">תרגום</button></div></div></div>`;
 }
-// What an answer option means, for the small "א" badge on it.
+// What an answer option means, shown when the child taps it once.
 function optionHe(step, o) {
   const i = step.options.indexOf(o);
   if (step.optionsHe && step.optionsHe[i]) return step.optionsHe[i];
@@ -1360,7 +1355,8 @@ function turnHTML() {
   if (!step || step.who !== 'me' || C.busy) return '';
   const sentence = step.pick ? '' : `<div class="en-line">${wordsHTML(step.en.split('___')[0])}<span class="gapw">?</span>${wordsHTML(step.en.split('___')[1] || '')}</div>`;
   return `<div class="turn" id="turn"><p class="prompt">${step.pick ? 'מה עונים? בחרו משפט:' : 'השלימו את המשפט:'}</p>${sentence}
-    <div class="opts ${step.pick ? 'sentences' : ''}">${shuffle(step.options).map(o => `<span class="opt"><button data-act="conv-pick" data-v="${esc(o)}" ${C.tried && C.tried.includes(o) ? 'disabled' : ''}>${esc(o)}</button><button class="opt-he" data-tr="${esc(optionHe(step, o))}" data-say="${esc(o)}" aria-label="תרגום של ${esc(o)}">א</button></span>`).join('')}</div>
+    <div class="opts ${step.pick ? 'sentences' : ''}">${shuffle(step.options).map(o => `<button data-act="conv-pick" data-v="${esc(o)}" data-tr="${esc(optionHe(step, o))}" data-say="${esc(o)}" ${C.tried && C.tried.includes(o) ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
+    <p class="setting-note">לחיצה אחת מראה מה זה אומר. לחיצה שנייה בוחרת.</p>
     <p class="feedback" id="conv-msg" aria-live="polite"></p></div>`;
 }
 function renderConv() {
@@ -1480,15 +1476,14 @@ function openWordPop(el) {
   pop.className = 'word-pop'; pop.id = 'word-pop'; pop.dir = 'rtl';
   pop.innerHTML = `<b>${esc(text)}</b><span>${esc(he)}</span><button data-act="word-say" data-say="${esc(text)}" aria-label="השמעה">🔊</button>`;
   document.body.appendChild(pop);
-  const r = el.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight;
-  // Above an answer option, so it doesn't cover the next one; below a word in the chat.
-  const above = el.classList.contains('opt-he') && r.top - ph - 8 > 0;
-  pop.style.top = (window.scrollY + (above ? r.top - ph - 8 : r.bottom + 6)) + 'px';
+  const r = el.getBoundingClientRect(), pw = pop.offsetWidth;
+  pop.style.top = (window.scrollY + r.bottom + 6) + 'px';
   pop.style.left = Math.max(16, Math.min(window.scrollX + r.left + r.width / 2 - pw / 2, window.scrollX + document.documentElement.clientWidth - pw - 16)) + 'px';
 }
 document.addEventListener('click', e => {
-  const w = e.target.closest('.w, .opt-he');
+  const w = e.target.closest('.w');
   if (w) { e.stopPropagation(); return openWordPop(w); }
+
   const say = e.target.closest('#word-pop [data-act="word-say"]');
   // While a line of the conversation is playing, wait for it, so the chat doesn't stop halfway.
   if (say) { if (!(S.conv && S.conv.busy)) playLine(say.dataset.say); return; }
@@ -2028,7 +2023,14 @@ const ACT = {
   'dict-next': () => { S.qi++; nextScreen(); },
   feel: b => recordFeel(b.dataset.f),
   conv: b => startConv(b.dataset.id),
-  'conv-pick': b => convPick(b.dataset.v),
+  // First tap on an answer: its translation appears inside it and it is read aloud. Second tap chooses it.
+  'conv-pick': b => {
+    if (b.classList.contains('open')) return convPick(b.dataset.v);
+    document.querySelectorAll('.turn .opts button.open').forEach(x => { x.classList.remove('open'); x.textContent = x.dataset.v; });
+    b.classList.add('open');
+    b.innerHTML = `${esc(b.dataset.v)}${b.dataset.tr ? `<span class="opt-tr">${esc(b.dataset.tr)}</span>` : ''}`;
+    if (!(S.conv && S.conv.busy)) playLine(b.dataset.v);
+  },
   'conv-say': b => { const l = S.conv && S.conv.lines[+b.dataset.n]; if (l && !S.conv.busy) playLine(l.en); },
   'conv-he': b => { const el = document.querySelector(`[data-he="${b.dataset.n}"]`); if (el) el.hidden = !el.hidden; },
   'conv-he-all': () => { P.convHe = !P.convHe; save(); document.querySelectorAll('[data-he]').forEach(x => { x.hidden = !P.convHe; }); document.querySelector('[data-act="conv-he-all"]').textContent = P.convHe ? 'הסתרת התרגום' : 'הצגת תרגום'; },
