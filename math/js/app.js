@@ -307,20 +307,10 @@
   document.addEventListener('keydown', e => { if (keyHandler) keyHandler(e); });
 
   // ---------------- פרופילים ----------------
+  // בחירת הילד/ה נעשית במסך הראשי של Home School
   function screenProfiles() {
     S.current = null; save(); hideBuddy();
-    if (!S.profiles.length) return screenCreate();
-    const el = screen(`
-      <div class="hero"><div class="logo">🧮✨</div><h1>הרפתקאות החשבון</h1><p>מי משחק היום?</p></div>
-      <div class="grid profiles">
-        ${S.profiles.map(p => `<button class="card profile" data-id="${p.id}">
-          ${avatarHTML(p, 'big')}<div class="pname">${U.esc(p.name)}</div><div class="muted">⭐ ${p.stars || 0}</div></button>`).join('')}
-        <button class="card profile add" id="add">➕<div class="pname">שחקן/ית חדש/ה</div></button>
-      </div>
-      <div class="center"><button class="btn ghost" id="parents">👨‍👩‍👧 אזור הורים</button> <a class="btn ghost" href="../">🏫 חזרה ל־Home School</a></div>`);
-    on('.profile[data-id]', (e, b) => { S.current = b.dataset.id; save(); screenHome(true); }, el);
-    on('#add', () => screenCreate(), el);
-    on('#parents', () => screenParentsGate(), el);
+    location.href = '../';
   }
 
   function screenCreate() {
@@ -1238,14 +1228,14 @@
       <div class="crumbs"><button class="link" id="back">‹ חנות</button> › החלפת דמות</div>
       <div class="grid avatars">${AVATARS.map(a => `<button class="avpick ${p.avatar === a.id ? 'on' : ''}" data-id="${a.id}"><span class="av-e">${a.e}</span><span>${a.name}</span></button>`).join('')}</div>`);
     on('#back', () => screenShop(), el);
-    on('.avpick', (e, b) => { p.avatar = b.dataset.id; save(); say(`היי! אני ${avatarOf(p).name}! 👋`, 'wow'); screenShop(); }, el);
+    on('.avpick', (e, b) => { p.avatar = b.dataset.id; save(); HS.setAvatar(p.id, p.avatar); say(`היי! אני ${avatarOf(p).name}! 👋`, 'wow'); screenShop(); }, el);
   }
 
   // ---------------- אזור הורים ----------------
   // כניסה להורים בשני שלבים: קוד מתחלף במילים באנגלית, ואז Find the rabbit
   function screenParentsGate() {
     hideBuddy();
-    const back = () => (me() ? screenHome() : screenProfiles());
+    const back = () => (PARENT_KID ? (location.href = '../#parents') : me() ? screenHome() : screenProfiles());
     let code = MG.gateCode();
     const el = screen(`
       <div class="crumbs"><button class="link" id="back">‹ חזרה</button> › אזור הורים</div>
@@ -1284,7 +1274,7 @@
           <p class="muted small" id="rmsg"></p>
         </div>`);
       on('#back', back, el2);
-      const start = () => MG.findRabbit(el2, () => { SFX.win(); screenParents(); }, () => {
+      const start = () => MG.findRabbit(el2, () => { SFX.win(); HS.setParentOk(); screenParents(); }, () => {
         SFX.bad(); misses++;
         $('#rmsg').textContent = 'זה לא ארנב 😉';
         if (misses >= 2) { misses = 0; $('#rmsg').textContent = 'ננסה שוב – הדמויות הוחלפו'; setTimeout(start, 600); }
@@ -1653,7 +1643,7 @@
       <label class="lbl">שם המבחן (לא חובה):</label>
       <input class="input" id="b-title" maxlength="40" placeholder="למשל: חזרה לקראת המבחן בכיתה">
       ${S.profiles.length ? `<label class="lbl">למי?</label>
-      <div class="chips" id="b-kids">${S.profiles.map(p => `<button class="chip" data-k="${p.id}">${avatarHTML(p, 'mini')} ${U.esc(p.name)}</button>`).join('')}</div>` : ''}
+      <div class="chips" id="b-kids">${shownKids().map(p => `<button class="chip ${PARENT_KID ? 'on' : ''}" data-k="${p.id}">${avatarHTML(p, 'mini')} ${U.esc(p.name)}</button>`).join('')}</div>` : ''}
       <div class="row">
         ${S.profiles.length ? '<button class="btn primary" id="b-here">✔ הוספה לילדים במכשיר הזה</button>' : ''}
         <button class="btn" id="b-link">🔗 שליחה בקישור (למכשיר אחר)</button>
@@ -1662,7 +1652,7 @@
     </div>`;
   }
   function bindBuilder(el) {
-    const st = { topics: [], level: 'mix', count: 10, kids: [] };
+    const st = { topics: [], level: 'mix', count: 10, kids: $$('#b-kids .chip.on', el).map(b => b.dataset.k) };
     $$('#b-topics .chip', el).forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.t; b.classList.toggle('on');
       st.topics = b.classList.contains('on') ? st.topics.concat(id) : st.topics.filter(x => x !== id);
@@ -1733,26 +1723,35 @@
     return true;
   }
 
+  // הילד/ה שההורה בחר/ה במסך הראשי של Home School
+  let PARENT_KID = null;
+  function shownKids() {
+    // השם והדמות מגיעים מ־Home School, כדי שהדוח יתאים למה שהילד/ה בחר/ה שם
+    const kids = HS.load().kids;
+    S.profiles.forEach(p => { const k = kids.find(x => x.id === p.id); if (k) Object.assign(p, { name: k.name, gender: k.gender, avatar: k.avatar }); });
+    return S.profiles.filter(p => !PARENT_KID || p.id === PARENT_KID);
+  }
   function screenParents() {
     S.current = null; save(); hideBuddy();
     const date = ts => new Date(ts).toLocaleDateString('he-IL');
+    const kids = shownKids();
     const el = screen(`
-      <div class="crumbs"><button class="link" id="back">‹ יציאה</button> › אזור הורים</div>
-      <h2 class="title">👨‍👩‍👧 אזור הורים</h2>
-      ${S.profiles.length ? '' : '<p class="center muted">עדיין אין שחקנים.</p>'}
-      ${S.profiles.map(p => `<div class="panel">
+      <div class="crumbs"><button class="link" id="back">‹ חזרה לאזור ההורים</button> › חשבון</div>
+      <h2 class="title">🧮 חשבון${kids.length === 1 ? ' · ' + U.esc(kids[0].name) : ''}</h2>
+      ${kids.length ? '' : '<p class="center muted">עוד לא שיחק/ה בחשבון. הדוח יופיע אחרי המשחק הראשון.</p>'}
+      ${kids.map(p => `<div class="panel">
         <h3>${avatarHTML(p, 'mini')} ${U.esc(p.name)} · ⭐ ${p.stars || 0}</h3>
         ${parentReport(p)}
-        <button class="btn small danger" data-del="${p.id}">🗑️ מחיקת שחקן</button>
+        ${PARENT_KID ? '' : `<button class="btn small danger" data-del="${p.id}">🗑️ מחיקת שחקן</button>`}
       </div>`).join('')}
-      ${builderSection()}
+      ${kids.length ? builderSection() : ''}
       ${receivedSection()}
       <div class="panel">
         <h3>⚙️ הגדרות תרגול</h3>
         <label class="setting"><input type="checkbox" id="cap100" ${S.cap100 !== false ? 'checked' : ''}> תרגילים עם מספרים עד 100 בלבד</label>
         <p class="muted small">כשמסומן, התרגילים והמבחנים לא עוברים את 100. בכפל במאונך יופיעו רק תרגילים שהתוצאה שלהם עד 100, והחלקים "תלת-ספרתי × חד-ספרתי" ו"דו-ספרתי × דו-ספרתי" יחכו עד שתבטלו את הסימון. במבנה עשרוני (עשיריות, מאיות, אלפיות) אין הגבלה.</p>
       </div>
-      <div class="panel">
+      ${PARENT_KID ? '' : `<div class="panel">
         <h3>📲 העברת התקדמות למכשיר אחר</h3>
         <p class="muted small">ההתקדמות נשמרת בדפדפן של המכשיר. כדי לעבור למכשיר אחר: צרו קוד, פתחו את המשחק במכשיר השני, היכנסו לאזור ההורים והדביקו.</p>
         <div class="row"><button class="btn" id="export">📤 יצירת קוד העברה</button><button class="btn" id="import">📥 טעינת קוד</button></div>
@@ -1762,9 +1761,9 @@
         <h3>🔗 שיתוף המשחק</h3>
         <p class="muted small">שלחו את הקישור לילדים – המשחק עובד בכל דפדפן, במחשב, בטאבלט ובטלפון. אפשר גם "להוסיף למסך הבית" ולהשתמש בו כמו באפליקציה.</p>
         <div class="row"><button class="btn primary" id="share">🔗 שיתוף קישור</button></div>
-      </div>`);
-    on('#back', () => screenProfiles(), el);
-    bindBuilder(el);
+      </div>`}`);
+    on('#back', () => { location.href = '../#parents'; }, el);
+    if (kids.length) bindBuilder(el);
     const cap = $('#cap100', el);
     if (cap) cap.addEventListener('change', () => { S.cap100 = cap.checked; save(); });
     on('[data-del]', (e, b) => {
@@ -1806,10 +1805,21 @@
       if (!me()) return;
       say(U.pick([`${N()}, ${g('את', 'אתה')} ${g('מדהימה', 'מדהים')}! 💛`, 'טיפ: תמיד בודקים אם התשובה הגיונית ✅', 'זוכרים? פי = פעמים ✖️', 'אפשר ללחוץ עליי מתי שרוצים 😄', 'כל תרגול נותן כוכבים לחנות ⭐']), 'happy');
     });
-    // Home School פותח את אזור ההורים של חשבון עם #parents
-    if (location.hash === '#parents') { history.replaceState(null, '', location.href.split('#')[0]); screenParentsGate(); }
+    // Home School פותח את אזור ההורים של ילד/ה אחד/ת עם #parents=<id>
+    const pm = location.hash.match(/^#parents(?:=([\w-]+))?$/);
+    if (pm) {
+      PARENT_KID = pm[1] || null;
+      history.replaceState(null, '', location.href.split('#')[0]);
+      HS.parentOk() ? screenParents() : screenParentsGate();
+    }
     else if (handleIncoming()) { /* טופל */ }
-    else if (S.current && me()) screenHome(true); else screenProfiles();
+    else {
+      const kid = HS.current();
+      if (!kid) return location.replace('../');
+      const p = HS.link(S.profiles, kid, k => ({ name: k.name, gender: k.gender, avatar: k.avatar, stars: 0, owned: [], equipped: {}, topics: {}, created: Date.now() }));
+      S.current = p.id; save();
+      screenHome(true);
+    }
     window.addEventListener('hashchange', handleIncoming);
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       navigator.serviceWorker.register('sw.js').catch(() => { });

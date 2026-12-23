@@ -1,6 +1,6 @@
 // Home School entry screen: opens offline, and picks up new versions when online.
 // The English and Math games have their own workers in their folders, so this one leaves their files alone.
-const CACHE = 'home-school-v1';
+const CACHE = 'home-school-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const BASE = new URL('./', self.location).pathname;
 

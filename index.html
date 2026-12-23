@@ -16,11 +16,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;700&display=swap">
 <style>
-/* Layout: one notebook page with a door for each subject, and the parents' corner underneath. */
+/* Layout: one notebook page. The child signs in, then opens a door for each subject; parents see one child at a time. */
 :root {
   --paper: #f7f9ff; --line: #d6e4f7; --card: #ffffff; --fg: #1d2340; --muted: #5a6385;
   --en: #2233a0; --en-soft: #e8eefb; --tile: #ffd667; --tile-edge: #d9a12a;
-  --ma: #6c5ce7; --ma-soft: #efedff; --roof: #e8505b;
+  --ma: #6c5ce7; --ma-soft: #efedff; --good: #23955a; --good-soft: #dff5e8; --warn: #b86e00; --warn-soft: #fff1d6;
+  --bad: #d4402f; --bad-soft: #fde5e1;
   --shadow: 0 2px 0 rgba(30, 40, 90, .08), 0 8px 24px rgba(30, 40, 90, .08);
   --font-display: "Fredoka", "Rubik", system-ui, sans-serif;
   --font-body: "Rubik", "Arial Hebrew", "Segoe UI", system-ui, sans-serif;
@@ -28,6 +29,7 @@
 @media (prefers-color-scheme: dark) {
   :root { --paper: #121833; --line: #1f2a52; --card: #1a2246; --fg: #e9edff; --muted: #a4acd3;
     --en: #a9bcff; --en-soft: #232d58; --ma: #b3a9ff; --ma-soft: #2a2556; --tile: #f0c24e; --tile-edge: #a87b14;
+    --good: #4fcb86; --good-soft: #17392a; --warn: #ffb547; --warn-soft: #3d2c0f; --bad: #ff7262; --bad-soft: #42201e;
     --shadow: 0 2px 0 rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.3); color-scheme: dark; }
 }
 * { box-sizing: border-box; }
@@ -36,112 +38,486 @@ body {
   background-image: repeating-linear-gradient(to bottom, transparent 0 31px, var(--line) 31px 32px);
   font: 17px/1.5 var(--font-body);
 }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--en); outline-offset: 3px; }
 .wrap {
   max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px;
   padding-block: calc(20px + env(safe-area-inset-top, 0px)) calc(40px + env(safe-area-inset-bottom, 0px));
   padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 header { display: flex; align-items: center; gap: 14px; }
-header img { width: 64px; height: 64px; border-radius: 16px; box-shadow: var(--shadow); }
-h1 { margin: 0; font: 700 2.2rem/1.1 var(--font-display); color: var(--en); }
+header img { width: 60px; height: 60px; border-radius: 16px; box-shadow: var(--shadow); }
+h1 { margin: 0; font: 700 2.1rem/1.1 var(--font-display); color: var(--en); }
 header p { margin: 2px 0 0; color: var(--muted); }
-h2 { margin: 0; font-size: 1.15rem; }
+h2 { margin: 0; font-size: 1.25rem; }
+h3 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: .9rem; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); background: var(--card); color: var(--fg);
+  border-radius: 14px; padding: 10px 16px; font: 700 1rem var(--font-body); text-decoration: none;
+}
+.btn:hover { border-color: var(--en); }
+.btn.primary { background: #2233a0; color: #fff; border-color: #2233a0; }
+.btn.danger { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+.btn:disabled { opacity: .45; cursor: default; }
+.link { border: none; background: none; color: var(--en); font-weight: 700; padding: 0; text-decoration: underline; }
+.panel { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+
+/* Who is signing in? */
+.kids { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.kid {
+  background: var(--card); border: 3px solid transparent; border-radius: 20px; box-shadow: var(--shadow);
+  padding: 16px 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+}
+.kid:hover { border-color: var(--en); }
+.kid .av { font-size: 3.4rem; line-height: 1.1; }
+.kid b { font-size: 1.2rem; overflow-wrap: anywhere; }
+.kid.add { background: transparent; border: 2px dashed var(--line); box-shadow: none; color: var(--en); }
+.kid.add .av { font-size: 2.4rem; }
+
+/* Create or edit a child */
+.lbl { font-weight: 700; }
+.text-in { width: 100%; padding: 10px 14px; border-radius: 14px; border: 3px solid var(--line); background: var(--card); color: var(--fg); font: 500 1.15rem var(--font-body); }
+.text-in:focus { border-color: var(--en); outline: none; }
+textarea.text-in { font: 400 .8rem/1.4 monospace; direction: ltr; }
+.seg { display: flex; gap: 8px; }
+.seg button, .avpick { border: 3px solid var(--line); background: var(--card); border-radius: 14px; font-weight: 600; }
+.seg button { flex: 1; padding: 10px; }
+.seg button.on, .avpick.on { border-color: var(--en); background: var(--en-soft); }
+.avatars { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.avpick { padding: 8px 4px; display: flex; flex-direction: column; align-items: center; font-size: .85rem; }
+.avpick .av { font-size: 2.2rem; line-height: 1.2; }
+
+/* The child's own space */
+.hello { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.hello .av { font-size: 3rem; line-height: 1; }
+.hello div { flex: 1; min-width: 10em; }
 .subjects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 @media (max-width: 460px) { .subjects { grid-template-columns: 1fr; } }
 .subject {
   display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: inherit; min-width: 0;
-  background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; border: 3px solid transparent;
-  transition: transform .12s;
+  background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; border: 3px solid transparent; transition: transform .12s;
 }
-.subject:hover, .subject:focus-visible { transform: translateY(-3px); outline: none; }
-.subject.en { border-color: var(--en-soft); } .subject.en:hover, .subject.en:focus-visible { border-color: var(--en); }
-.subject.ma { border-color: var(--ma-soft); } .subject.ma:hover, .subject.ma:focus-visible { border-color: var(--ma); }
+.subject:hover, .subject:focus-visible { transform: translateY(-3px); }
+.subject.en { border-color: var(--en-soft); } .subject.en:hover { border-color: var(--en); }
+.subject.ma { border-color: var(--ma-soft); } .subject.ma:hover { border-color: var(--ma); }
 .subject .ico { font-size: 3rem; line-height: 1.1; }
 .subject b { font: 600 1.5rem var(--font-display); }
 .subject.en b { color: var(--en); } .subject.ma b { color: var(--ma); }
 .subject small { color: var(--muted); }
-.kids { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-.kids span { background: var(--paper); border-radius: 99px; padding: 2px 10px; font-size: .9rem; }
+.mine { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.mine span { background: var(--paper); border-radius: 99px; padding: 2px 10px; font-size: .9rem; }
 .go { margin-top: auto; align-self: flex-start; font-weight: 700; border-radius: 12px; padding: 8px 16px; color: #fff; }
 .subject.en .go { background: #2233a0; } .subject.ma .go { background: #6c5ce7; }
-.parents { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
-.parents p { margin: 0; color: var(--muted); font-size: .95rem; }
-.row { display: flex; gap: 10px; flex-wrap: wrap; }
-.btn {
-  display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--line); background: var(--paper); color: var(--fg);
-  border-radius: 14px; padding: 10px 16px; font: 700 1rem var(--font-body); text-decoration: none; cursor: pointer;
+
+/* Parents */
+.crumbs { display: flex; align-items: center; gap: 8px; color: var(--muted); flex-wrap: wrap; }
+.kid-row {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: start;
+  background: var(--card); border: 2px solid transparent; border-radius: 18px; box-shadow: var(--shadow); padding: 12px 16px;
 }
-.btn:hover, .btn:focus-visible { border-color: var(--en); outline: none; }
-.install { background: #2233a0; color: #fff; border-color: #2233a0; }
-.note { color: var(--muted); font-size: .9rem; margin: 0; }
+.kid-row:hover { border-color: var(--en); }
+.kid-row .av { font-size: 2.4rem; line-height: 1; }
+.kid-row div { min-width: 0; display: flex; flex-direction: column; }
+.kid-row small { color: var(--muted); }
+.kid-row .arrow { color: var(--en); font-weight: 700; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.kpi { background: var(--paper); border-radius: 14px; padding: 10px; text-align: center; min-width: 0; }
+.kpi b { display: block; font: 700 1.4rem var(--font-display); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.kpi span { font-size: .85rem; color: var(--muted); }
+.sub-en h3 { color: var(--en); } .sub-ma h3 { color: var(--ma); }
+.sub-en { border-top: 5px solid #2233a0; } .sub-ma { border-top: 5px solid #6c5ce7; }
+.note-good, .note-weak { border-radius: 10px; padding: 6px 10px; }
+.note-good { background: var(--good-soft); } .note-weak { background: var(--bad-soft); }
+
+/* Parents' gate (same as in the games) */
+.gate { align-items: center; text-align: center; }
+.gate-steps { display: flex; align-items: center; gap: 6px; }
+.gate-steps span { width: 30px; height: 30px; border-radius: 50%; background: var(--en-soft); display: grid; place-items: center; font-weight: 700; }
+.gate-steps span.on { background: #2233a0; color: #fff; }
+.gate-steps span.done { background: var(--good); color: #fff; }
+.gate-steps i { width: 40px; height: 3px; background: var(--line); }
+.code-words { font: 600 1.8rem var(--font-display); letter-spacing: 1px; color: var(--en); direction: ltr; }
+.code-in { max-width: 200px; text-align: center; direction: ltr; font-size: 1.6rem; letter-spacing: 4px; }
+.rabbit-field { position: relative; width: 100%; max-width: 520px; aspect-ratio: 2 / 1.15; margin: 6px auto; background: linear-gradient(#e8f8ff, #e6ffe9); border-radius: 18px; overflow: hidden; }
+.critter { position: absolute; width: 22%; border: 0; background: none; padding: 0; cursor: pointer; }
+.critter svg { width: var(--s); display: block; margin: auto; overflow: visible; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .15)); }
+.critter.nope svg { animation: shake .4s; opacity: .5; }
+.critter .mark { animation: draw .6s ease forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--paper); border-radius: 16px; padding: 12px 18px; font-weight: 700; z-index: 20; max-width: calc(100vw - 32px); }
 </style>
 </head>
 <body>
-<main class="wrap">
-  <header>
-    <img src="icon-192.png" alt="">
-    <div><h1 dir="ltr">Home School</h1><p>בית ספר ביתי: אנגלית ומתמטיקה במקום אחד</p></div>
-  </header>
-
-  <h2>מה לומדים היום?</h2>
-  <nav class="subjects">
-    <a class="subject en" href="english/">
-      <span class="ico" aria-hidden="true">🔤</span>
-      <b>מילים באנגלית</b>
-      <small>מכירים מילים, משלימים אותיות ומסיימים בהכתבה</small>
-      <div class="kids" id="kids-en"></div>
-      <span class="go">לאנגלית ←</span>
-    </a>
-    <a class="subject ma" href="math/">
-      <span class="ico" aria-hidden="true">🧮</span>
-      <b>הרפתקאות החשבון</b>
-      <small>לומדים נושא, מתרגלים במשחק ונבחנים</small>
-      <div class="kids" id="kids-ma"></div>
-      <span class="go">לחשבון ←</span>
-    </a>
-  </nav>
-
-  <section class="parents">
-    <h2>👨‍👩‍👧 ניהול הורים</h2>
-    <p>לכל מקצוע אזור הורים משלו: דוח לכל ילד/ה, שליחת מבחנים והעברת התקדמות למכשיר אחר.</p>
-    <div class="row">
-      <a class="btn" href="english/#parents">🔤 ניהול אנגלית</a>
-      <a class="btn" href="math/#parents">🧮 ניהול חשבון</a>
-    </div>
-  </section>
-
-  <div class="row">
-    <button class="btn install" id="install-app" hidden>📲 התקנת האפליקציה</button>
-  </div>
-  <p class="note" id="ios-note" hidden>להתקנה באייפון: כפתור השיתוף ← "הוספה למסך הבית".</p>
-</main>
+<main class="wrap" id="app"></main>
+<div id="toast-root" aria-live="polite"></div>
+<script src="hs.js"></script>
+<script src="math/js/util.js"></script>
+<script src="math/js/gate.js"></script>
 <script>
-// Who already plays each subject on this device (both games save in this browser).
-const AV = { fox: '🦊', unicorn: '🦄', panda: '🐼', cat: '🐱', dragon: '🐲', robot: '🤖', owl: '🦉', dolphin: '🐬', bunny: '🐰', penguin: '🐧' };
+const app = document.getElementById('app');
+const APP_VERSION = '23.12.2026';
+const AVATARS = [
+  { id: 'fox', e: '🦊', name: 'פוקסי' }, { id: 'unicorn', e: '🦄', name: 'קשתית' },
+  { id: 'panda', e: '🐼', name: 'פנדי' }, { id: 'cat', e: '🐱', name: 'מיצי' },
+  { id: 'dragon', e: '🐲', name: 'דרקוני' }, { id: 'robot', e: '🤖', name: 'רובי' },
+  { id: 'owl', e: '🦉', name: 'ינשופי' }, { id: 'dolphin', e: '🐬', name: 'דולפי' },
+  { id: 'bunny', e: '🐰', name: 'ארנבי' }, { id: 'penguin', e: '🐧', name: 'פינגי' }
+];
+const av = k => (AVATARS.find(a => a.id === (k && k.avatar)) || AVATARS[0]).e;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-function kids(key, id) {
-  let list = [];
-  try { list = (JSON.parse(localStorage.getItem(key)) || {}).profiles || []; } catch (e) {}
-  document.getElementById(id).innerHTML = list.length
-    ? list.map(p => `<span>${AV[p.avatar] || '🙂'} ${esc(p.name)}</span>`).join('')
-    : '<span>עוד אין שחקנים</span>';
+const G = (k, f, m) => (k && k.gender === 'm' ? m : f);
+const fmtDate = t => (t ? new Date(t).toLocaleDateString('he-IL') : '—');
+let toastTimer;
+function toast(t) {
+  const r = document.getElementById('toast-root');
+  r.innerHTML = `<div class="toast">${t}</div>`;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { r.innerHTML = ''; }, 2600);
 }
-kids('english-game.v3', 'kids-en');
-kids('mathgame.v1', 'kids-ma');
+function show(html) { app.innerHTML = html; window.scrollTo(0, 0); }
+const header = sub => `<header><img src="icon-192.png" alt=""><div><h1 dir="ltr">Home School</h1><p>${sub}</p></div></header>`;
+
+// ---------- Each subject's saved data, read here for the child's space and the parents' summary ----------
+function store(subject) {
+  try { return JSON.parse(localStorage.getItem(HS.SUBJECT_KEYS[subject])) || null; } catch (e) { return null; }
+}
+function writeStore(subject, d) { try { localStorage.setItem(HS.SUBJECT_KEYS[subject], JSON.stringify(d)); } catch (e) {} }
+function subjectProfile(subject, kid) {
+  const d = store(subject);
+  return d && Array.isArray(d.profiles) ? HS.find(d.profiles, kid) : null;
+}
+function dayKey(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function weekMinutes(p) {
+  if (!p || !p.usage) return 0;
+  let s = 0;
+  for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); s += p.usage[dayKey(d)] || 0; }
+  return Math.round(s / 60);
+}
+const totalMinutes = p => Math.round(Object.values((p && p.usage) || {}).reduce((a, b) => a + b, 0) / 60);
+const lastSeen = p => (p && (p.lastSeen || (p.log && p.log.length && p.log[p.log.length - 1].t))) || 0;
+function englishSummary(p) {
+  if (!p) return null;
+  const words = Object.entries(p.words || {});
+  return {
+    points: p.xp || 0,
+    known: words.filter(([, s]) => s.m >= 4).map(([w]) => w),
+    weak: words.filter(([, s]) => s.wrong > 0 && s.m < 3).map(([w]) => w),
+    answers: (p.log || []).length, wrong: (p.log || []).filter(e => !e.ok).length,
+    week: weekMinutes(p), total: totalMinutes(p), seen: lastSeen(p),
+    pending: (p.assign || []).filter(a => a.status === 'pending').length
+  };
+}
+const MATH_TOPICS = { pi: 'פי כמה?', fractions: 'שברים', decimals: 'מבנה עשרוני', vertical: 'כפל במאונך', word: 'בעיות מילוליות' };
+function mathSummary(p) {
+  if (!p) return null;
+  const topics = Object.entries(p.topics || {});
+  const tests = topics.flatMap(([, t]) => (t.tests || []).map(x => x.pct));
+  const weakTopics = topics.filter(([, t]) => Object.values(t.skills || {}).some(s => s.recent && s.recent.length >= 3 && s.recent.slice(-6).reduce((a, b) => a + b, 0) / s.recent.slice(-6).length < 0.7)).map(([id]) => MATH_TOPICS[id] || id);
+  return {
+    stars: p.stars || 0, started: topics.length, lastTest: tests.length ? tests[tests.length - 1] : null, weak: weakTopics,
+    answers: (p.log || []).length, wrong: (p.log || []).filter(e => !e.ok).length,
+    week: weekMinutes(p), total: totalMinutes(p), seen: lastSeen(p),
+    pending: (p.assign || []).filter(a => a.status === 'pending').length
+  };
+}
+
+// The first time Home School opens, children who already play English or Math become Home School children.
+function migrate() {
+  const d = HS.load();
+  if (d.kids.length) return d;
+  const seen = new Map();
+  ['english', 'math'].forEach(s => ((store(s) || {}).profiles || []).forEach(p => {
+    const key = String(p.name || '').trim().toLowerCase();
+    if (key && !seen.has(key)) seen.set(key, { id: p.id, name: p.name, gender: p.gender || 'f', avatar: p.avatar || 'fox', created: p.created || Date.now() });
+  }));
+  d.kids = [...seen.values()];
+  HS.save(d);
+  return d;
+}
+
+// ---------- Who is signing in? ----------
+function screenWho() {
+  const d = migrate();
+  d.current = null; HS.save(d);
+  if (!d.kids.length) return screenKidForm();
+  show(`${header('בית ספר ביתי: אנגלית ומתמטיקה במקום אחד')}
+    <h2>מי נכנס/ת?</h2>
+    <div class="kids">
+      ${d.kids.map(k => `<button class="kid" data-act="sign-in" data-id="${k.id}"><span class="av" aria-hidden="true">${av(k)}</span><b>${esc(k.name)}</b></button>`).join('')}
+      <button class="kid add" data-act="new-kid"><span class="av" aria-hidden="true">➕</span><b>ילד/ה חדש/ה</b></button>
+    </div>
+    <div class="row"><button class="btn" data-act="parents">👨‍👩‍👧 אזור הורים</button>
+      <button class="btn primary" id="install-app" hidden>📲 התקנת האפליקציה</button></div>
+    <p class="muted small" id="ios-note" hidden>להתקנה באייפון: כפתור השיתוף ← "הוספה למסך הבית".</p>
+    ${refreshRow()}`);
+  showInstall();
+}
+function screenKidForm(kid, fromParents) {
+  const d = HS.load();
+  let avatar = kid ? kid.avatar : null, gender = kid ? kid.gender : 'f';
+  show(`${kid ? '' : header('שלום! בואו נכיר 😊')}
+    <form class="panel" id="kid-form" autocomplete="off">
+      ${kid ? `<h3>עריכת הפרופיל של ${esc(kid.name)}</h3>` : ''}
+      <label class="lbl" for="k-name">איך קוראים לך?</label>
+      <input id="k-name" class="text-in" maxlength="14" placeholder="השם שלי" value="${kid ? esc(kid.name) : ''}">
+      <span class="lbl">אני…</span>
+      <div class="seg"><button type="button" class="${gender === 'f' ? 'on' : ''}" data-g="f">👧 בת</button><button type="button" class="${gender === 'm' ? 'on' : ''}" data-g="m">👦 בן</button></div>
+      <span class="lbl">בחרו חבר/ה שילווה אתכם בכל המקצועות:</span>
+      <div class="avatars">${AVATARS.map(a => `<button type="button" class="avpick ${a.id === avatar ? 'on' : ''}" data-av="${a.id}"><span class="av">${a.e}</span><span>${a.name}</span></button>`).join('')}</div>
+      <button class="btn primary" type="submit" id="k-go" disabled>${kid ? 'שמירה ✔' : 'יוצאים לדרך! 🚀'}</button>
+      ${kid || d.kids.length ? '<button type="button" class="btn" id="k-back">חזרה</button>' : ''}
+    </form>`);
+  const form = document.getElementById('kid-form'), name = document.getElementById('k-name'), go = document.getElementById('k-go');
+  const check = () => { go.disabled = !(name.value.trim() && avatar); };
+  check(); name.addEventListener('input', check);
+  form.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => { gender = b.dataset.g; form.querySelectorAll('[data-g]').forEach(x => x.classList.toggle('on', x === b)); }));
+  form.querySelectorAll('[data-av]').forEach(b => b.addEventListener('click', () => { avatar = b.dataset.av; form.querySelectorAll('[data-av]').forEach(x => x.classList.toggle('on', x === b)); check(); }));
+  const back = document.getElementById('k-back');
+  if (back) back.addEventListener('click', () => (fromParents ? screenParentKid(kid.id) : kid ? screenSpace() : screenWho()));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    if (!name.value.trim() || !avatar) return;
+    const db = HS.load();
+    if (kid) Object.assign(db.kids.find(k => k.id === kid.id), { name: name.value.trim(), gender, avatar });
+    else { const k = { id: 'k' + Date.now() + Math.floor(Math.random() * 1000), name: name.value.trim(), gender, avatar, created: Date.now() }; db.kids.push(k); db.current = k.id; }
+    HS.save(db);
+    if (fromParents) return screenParentKid(kid.id);
+    screenSpace();
+  });
+  if (!kid) name.focus();
+}
+
+// ---------- The child's own space: each subject at the child's own pace ----------
+function screenSpace() {
+  const kid = HS.current();
+  if (!kid) return screenWho();
+  const en = englishSummary(subjectProfile('english', kid)), ma = mathSummary(subjectProfile('math', kid));
+  show(`<div class="hello"><span class="av" aria-hidden="true">${av(kid)}</span>
+      <div><h2>שלום, ${esc(kid.name)}!</h2><p class="muted">מה לומדים היום?</p></div>
+      <button class="btn" data-act="switch">🔄 החלפת ילד/ה</button></div>
+    <nav class="subjects">
+      <a class="subject en" href="english/">
+        <span class="ico" aria-hidden="true">🔤</span><b>מילים באנגלית</b>
+        <small>מכירים מילים, משלימים אותיות ומסיימים בהכתבה</small>
+        <div class="mine">${en ? `<span>⭐ ${en.points} נקודות</span><span>✅ ${en.known.length} מילים ${G(kid, 'שאת יודעת', 'שאתה יודע')}</span>${en.pending ? `<span>📬 ${en.pending} מבחן מחכה</span>` : ''}` : '<span>עוד לא התחלת</span>'}</div>
+        <span class="go">לאנגלית ←</span>
+      </a>
+      <a class="subject ma" href="math/">
+        <span class="ico" aria-hidden="true">🧮</span><b>הרפתקאות החשבון</b>
+        <small>לומדים נושא, מתרגלים במשחק ונבחנים</small>
+        <div class="mine">${ma ? `<span>⭐ ${ma.stars} כוכבים</span><span>📚 ${ma.started} נושאים</span>${ma.pending ? `<span>📬 ${ma.pending} מבחן מחכה</span>` : ''}` : '<span>עוד לא התחלת</span>'}</div>
+        <span class="go">לחשבון ←</span>
+      </a>
+    </nav>
+    <div class="row"><button class="link" data-act="edit-me">עריכת הפרופיל</button></div>
+    ${refreshRow()}`);
+}
+
+// ---------- Parents: one gate, then one child at a time ----------
+function screenGate() {
+  let code = MG.gateCode();
+  show(`<div class="crumbs"><button class="link" data-act="who">‹ חזרה</button> › אזור הורים</div>
+    <form class="panel gate" id="gate-form" autocomplete="off">
+      <div class="gate-steps"><span class="on">1</span><i></i><span>2</span></div>
+      <h3>🔒 כניסת הורים</h3>
+      <p>הקלידו את המספר שכתוב במילים:</p>
+      <div class="code-words" id="g-words">${code.words}</div>
+      <input class="text-in code-in" id="g-in" inputmode="numeric" maxlength="4" placeholder="• • •" aria-label="המספר">
+      <button class="btn primary" type="submit">המשך ←</button>
+      <p class="muted small" id="g-msg" aria-live="polite"></p>
+    </form>`);
+  const inp = document.getElementById('g-in');
+  inp.focus();
+  document.getElementById('gate-form').addEventListener('submit', e => {
+    e.preventDefault();
+    if (inp.value.trim() === code.digits) return rabbit();
+    code = MG.gateCode();
+    document.getElementById('g-words').textContent = code.words;
+    inp.value = '';
+    document.getElementById('g-msg').textContent = 'לא נכון, הנה קוד חדש 🙂';
+  });
+  function rabbit() {
+    let misses = 0;
+    show(`<div class="crumbs"><button class="link" data-act="who">‹ חזרה</button> › אזור הורים</div>
+      <div class="panel gate" id="rabbit">
+        <div class="gate-steps"><span class="done">✔</span><i></i><span class="on">2</span></div>
+        <h3 dir="ltr">🐰 Find the rabbit</h3>
+        <p>סמנו את הארנב 👇</p>
+        <div class="rabbit-field"></div>
+        <p class="muted small" id="r-msg" aria-live="polite"></p>
+      </div>`);
+    const start = () => MG.findRabbit(document.getElementById('rabbit'), () => { HS.setParentOk(); screenParents(); }, () => {
+      misses++;
+      document.getElementById('r-msg').textContent = 'זה לא ארנב 😉';
+      if (misses >= 2) { misses = 0; document.getElementById('r-msg').textContent = 'ננסה שוב, הדמויות הוחלפו'; setTimeout(start, 600); }
+    });
+    start();
+  }
+}
+function screenParents() {
+  if (!HS.parentOk()) return screenGate();
+  const d = migrate();
+  show(`<div class="crumbs"><button class="link" data-act="who">‹ יציאה</button> › אזור הורים</div>
+    <h2>👨‍👩‍👧 אזור הורים</h2>
+    <p class="muted">לכל ילד/ה סביבה וקצב משלו/ה. בחרו ילד/ה כדי לראות את ההתקדמות, לשלוח מבחן ולנהל.</p>
+    ${d.kids.length ? d.kids.map(k => {
+      const en = englishSummary(subjectProfile('english', k)), ma = mathSummary(subjectProfile('math', k));
+      const seen = Math.max(en ? en.seen : 0, ma ? ma.seen : 0);
+      return `<button class="kid-row" data-act="parent-kid" data-id="${k.id}"><span class="av" aria-hidden="true">${av(k)}</span>
+        <div><b>${esc(k.name)}</b><small>השבוע: 🔤 ${en ? en.week : 0} דק׳ · 🧮 ${ma ? ma.week : 0} דק׳ · נכנס/ה לאחרונה: ${fmtDate(seen)}</small></div>
+        <span class="arrow">←</span></button>`;
+    }).join('') : '<p class="muted">עוד אין ילדים. הילדים נכנסים ויוצרים פרופיל במסך הראשי.</p>'}
+    <button class="btn" data-act="parent-new">➕ הוספת ילד/ה</button>
+    <div class="panel">
+      <h3>📲 העברה למכשיר אחר</h3>
+      <p class="muted small">ההתקדמות נשמרת בדפדפן של המכשיר. כדי לעבור למכשיר אחר: צרו קוד, פתחו את Home School במכשיר השני, היכנסו לאזור ההורים והדביקו. הקוד מעביר את כל הילדים ואת שני המקצועות.</p>
+      <div class="row"><button class="btn" id="t-export">📤 יצירת קוד העברה</button><button class="btn" id="t-import">📥 טעינת קוד</button></div>
+      <textarea id="t-code" class="text-in" rows="3" placeholder="כאן יופיע או יודבק הקוד" aria-label="קוד העברה"></textarea>
+    </div>
+    <div class="panel">
+      <h3>🔗 שיתוף האפליקציה</h3>
+      <p class="muted small">שלחו את הקישור לילדים. האפליקציה עובדת בכל דפדפן, ואפשר להתקין אותה במסך הבית.</p>
+      <div class="row"><button class="btn primary" id="t-share">🔗 שיתוף קישור</button></div>
+    </div>
+    ${refreshRow()}`);
+  document.getElementById('t-export').addEventListener('click', () => {
+    const all = { v: 1, hs: HS.load(), english: store('english'), math: store('math') };
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(all))));
+    const box = document.getElementById('t-code'); box.value = code; box.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('הקוד הועתק ✔'), () => toast('סמנו את הקוד והעתיקו אותו'));
+  });
+  document.getElementById('t-import').addEventListener('click', () => {
+    let all;
+    try { all = JSON.parse(decodeURIComponent(escape(atob(document.getElementById('t-code').value.trim())))); } catch (e) { all = null; }
+    if (!all || !all.hs || !Array.isArray(all.hs.kids)) return toast('הקוד לא תקין 🙁');
+    if (!confirm(`לטעון ${all.hs.kids.length} ילדים? ילדים שכבר קיימים במכשיר יוחלפו בגרסה מהקוד.`)) return;
+    const hs = HS.load();
+    all.hs.kids.forEach(k => { hs.kids = hs.kids.filter(x => x.id !== k.id); hs.kids.push(k); });
+    HS.save(hs);
+    ['english', 'math'].forEach(s => {
+      if (!all[s] || !Array.isArray(all[s].profiles)) return;
+      const here = store(s) || (s === 'math' ? { profiles: [], current: null, sound: true } : { profiles: [], current: null, received: [] });
+      all[s].profiles.forEach(p => { here.profiles = here.profiles.filter(x => x.id !== p.id); here.profiles.push(p); });
+      writeStore(s, here);
+    });
+    toast('נטען בהצלחה ✔'); screenParents();
+  });
+  document.getElementById('t-share').addEventListener('click', async () => {
+    const url = location.href.split('#')[0];
+    try {
+      if (navigator.share) await navigator.share({ title: 'Home School', text: 'אנגלית ומתמטיקה באפליקציה אחת 🏫', url });
+      else { await navigator.clipboard.writeText(url); toast('הקישור הועתק ✔'); }
+    } catch (e) {}
+  });
+}
+function kpi(v, l) { return `<div class="kpi"><b>${v}</b><span>${l}</span></div>`; }
+function screenParentKid(id) {
+  if (!HS.parentOk()) return screenGate();
+  const kid = HS.load().kids.find(k => k.id === id);
+  if (!kid) return screenParents();
+  const en = englishSummary(subjectProfile('english', kid)), ma = mathSummary(subjectProfile('math', kid));
+  const enPct = en && en.answers ? Math.round((en.answers - en.wrong) / en.answers * 100) + '%' : '—';
+  const maPct = ma && ma.answers ? Math.round((ma.answers - ma.wrong) / ma.answers * 100) + '%' : '—';
+  show(`<div class="crumbs"><button class="link" data-act="parents">‹ כל הילדים</button> › ${esc(kid.name)}</div>
+    <div class="hello"><span class="av" aria-hidden="true">${av(kid)}</span><div><h2>${esc(kid.name)}</h2>
+      <p class="muted">כל מקצוע מתקדם בקצב ${G(kid, 'שלה', 'שלו')}. כאן רואים את שני המקצועות, ובדוח המלא של כל מקצוע אפשר גם לשלוח מבחן.</p></div></div>
+    <div class="panel sub-en">
+      <h3>🔤 מילים באנגלית</h3>
+      ${en ? `<div class="kpis">${kpi(en.week + ' דק׳', 'השבוע')}${kpi(en.answers, 'תשובות')}${kpi(enPct, 'נכונות')}${kpi(en.known.length, G(kid, 'מילים שהיא יודעת', 'מילים שהוא יודע'))}</div>
+        ${en.weak.length ? `<p class="note-weak">🔸 צריך חיזוק: <bdi dir="ltr">${en.weak.map(esc).join(' · ')}</bdi></p>` : en.answers ? '<p class="note-good">✅ אין כרגע מילים שצריך לחזק</p>' : ''}
+        ${en.pending ? `<p class="muted small">📬 ${en.pending} מבחן שעוד לא נפתר</p>` : ''}`
+        : `<p class="muted">עוד לא ${G(kid, 'התחילה', 'התחיל')} באנגלית.</p>`}
+      <div class="row"><a class="btn primary" href="english/#parents=${encodeURIComponent(kid.id)}">📊 דוח מלא ושליחת מבחן</a></div>
+    </div>
+    <div class="panel sub-ma">
+      <h3>🧮 הרפתקאות החשבון</h3>
+      ${ma ? `<div class="kpis">${kpi(ma.week + ' דק׳', 'השבוע')}${kpi(ma.answers, 'תרגילים')}${kpi(maPct, 'נכונות')}${kpi(ma.lastTest === null ? '—' : ma.lastTest + '%', 'מבחן אחרון')}</div>
+        ${ma.weak.length ? `<p class="note-weak">🔸 צריך חיזוק: ${ma.weak.map(esc).join(' · ')}</p>` : ma.answers ? '<p class="note-good">✅ אין כרגע נושא שצריך לחזק</p>' : ''}
+        ${ma.pending ? `<p class="muted small">📬 ${ma.pending} מבחן שעוד לא נפתר</p>` : ''}`
+        : `<p class="muted">עוד לא ${G(kid, 'התחילה', 'התחיל')} בחשבון.</p>`}
+      <div class="row"><a class="btn primary" href="math/#parents=${encodeURIComponent(kid.id)}" style="background:#6c5ce7;border-color:#6c5ce7">📊 דוח מלא ושליחת מבחן</a></div>
+    </div>
+    <div class="row"><button class="btn" data-act="parent-edit" data-id="${kid.id}">✏️ עריכת הפרופיל</button>
+      <button class="btn danger" data-act="parent-del" data-id="${kid.id}">🗑️ מחיקת ${esc(kid.name)}</button></div>`);
+}
+function deleteKid(id) {
+  const d = HS.load(), kid = d.kids.find(k => k.id === id);
+  if (!kid || !confirm(`למחוק את ${kid.name} ואת כל ההתקדמות ${G(kid, 'שלה', 'שלו')} באנגלית ובחשבון?`)) return;
+  ['english', 'math'].forEach(s => {
+    const st = store(s);
+    if (!st || !Array.isArray(st.profiles)) return;
+    const p = HS.find(st.profiles, kid);
+    if (p) { st.profiles = st.profiles.filter(x => x !== p); if (st.current === p.id) st.current = null; writeStore(s, st); }
+  });
+  d.kids = d.kids.filter(k => k.id !== id);
+  if (d.current === id) d.current = null;
+  HS.save(d);
+  toast('נמחק ✔');
+  screenParents();
+}
+
+// ---------- Refresh: in the installed app, fetch the newest version from the server ----------
+function refreshRow() {
+  return `<div class="row"><button class="btn" data-act="refresh">🔄 רענון ועדכון</button><span class="muted small">גרסה ${APP_VERSION}</span></div>`;
+}
+async function refreshApp() {
+  toast('בודקים אם יש עדכון…');
+  try {
+    const regs = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(regs.map(r => r.update().catch(() => {})));
+  } catch (e) {}
+  // Drop the saved offline copies, so every page and file comes fresh from the server. Progress is not touched.
+  try { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } catch (e) {}
+  location.reload();
+}
+// When a new version arrives in the background, say so.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', () => toast('הגיע עדכון ✔ לחצו "רענון ועדכון" כדי לראות אותו'));
+
+// ---------- Install button where the browser offers one ----------
+let installEvt;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; showInstall(); });
+function showInstall() {
+  const b = document.getElementById('install-app'); if (b) b.hidden = !installEvt;
+  const n = document.getElementById('ios-note');
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (n) n.hidden = !(/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone);
+}
+
+const ACT = {
+  who: () => screenWho(),
+  'sign-in': b => { const d = HS.load(); d.current = b.dataset.id; HS.save(d); screenSpace(); },
+  'new-kid': () => screenKidForm(),
+  switch: () => screenWho(),
+  'edit-me': () => screenKidForm(HS.current()),
+  parents: () => (HS.parentOk() ? screenParents() : screenGate()),
+  'parent-kid': b => screenParentKid(b.dataset.id),
+  'parent-new': () => screenKidForm(null, false),
+  'parent-edit': b => screenKidForm(HS.load().kids.find(k => k.id === b.dataset.id), true),
+  'parent-del': b => deleteKid(b.dataset.id),
+  refresh: () => refreshApp()
+};
+app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]');
+  if (b && b.id === 'install-app') return;
+  if (b && !b.disabled && ACT[b.dataset.act]) ACT[b.dataset.act](b);
+  if (e.target.closest('#install-app') && installEvt) { installEvt.prompt(); await installEvt.userChoice; installEvt = null; showInstall(); }
+});
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-let installEvt;
-const installBtn = document.getElementById('install-app');
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installBtn.hidden = false; });
-installBtn.addEventListener('click', async () => {
-  if (!installEvt) return;
-  installEvt.prompt();
-  await installEvt.userChoice;
-  installEvt = null; installBtn.hidden = true;
-});
-addEventListener('appinstalled', () => { installBtn.hidden = true; });
-const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !standalone) document.getElementById('ios-note').hidden = false;
+// #parents: back from a subject's parents' screen. #edit: the child edits their profile from inside a subject.
+const h = location.hash;
+history.replaceState(null, '', location.href.split('#')[0]);
+migrate();
+if (h === '#parents') HS.parentOk() ? screenParents() : screenGate();
+else if (h === '#edit' && HS.current()) screenKidForm(HS.current());
+else if (HS.current() && document.referrer && new URL(document.referrer, location.href).pathname.startsWith(location.pathname)) screenSpace();
+else screenWho();
 </script>
 </body>
 </html>
