@@ -20,6 +20,7 @@ CONVERSATIONS.push({
     { who: 'them', en: 'Would you like to add toppings?', he: 'תרצו להוסיף תוספות?' },
     { who: 'me', pick: true, he: 'כן, בבקשה. אילו תוספות יש לכם?',
       options: ['Yes, please. What toppings do you have?', 'Yes, please. What time is it?', 'Yes, please. Where is my dog?'],
+      optionsHe: ['כן, בבקשה. אילו תוספות יש לכם?', 'כן, בבקשה. מה השעה?', 'כן, בבקשה. איפה הכלב שלי?'],
       right: ['Yes, please. What toppings do you have?'], hint: 'שאלו אתכם על תוספות (toppings). מה כדאי לשאול?' },
     { who: 'them', en: 'We have olives, mushrooms and corn.', he: 'יש לנו זיתים, פטריות ותירס.' },
     { who: 'me', en: 'I want ___, please.', he: 'אני רוצה {topping}, בבקשה.',
@@ -30,6 +31,7 @@ CONVERSATIONS.push({
     { who: 'them', en: 'Is it for here or to go?', he: 'לאכול כאן או לקחת?' },
     { who: 'me', pick: true, he: '{place}, בבקשה.',
       options: ['For here, please.', 'To go, please.', 'Good night!'], right: ['For here, please.', 'To go, please.'], save: 'place',
+      optionsHe: ['לאכול כאן, בבקשה.', 'לקחת, בבקשה.', 'לילה טוב!'],
       hint: 'שאלו אם אוכלים כאן (here) או לוקחים (to go)' },
     { who: 'them', en: "OK. That's 50 shekels, please.", he: 'בסדר. זה 50 שקלים, בבקשה.' },
     { who: 'me', en: 'Here you are. ___ you!', he: 'הנה, בבקשה. תודה לך!',
@@ -52,7 +54,8 @@ Object.assign(CONV_DICT, {
   fork: 'מזלג', for: 'בשביל', here: 'כאן', go: 'ללכת', good: 'טוב', night: 'לילה', morning: 'בוקר', ok: 'בסדר',
   "that's": 'זה (that is)', shekels: 'שקלים', are: 'הם / אתם', thank: 'להודות (thank you = תודה)', bank: 'בנק', think: 'לחשוב',
   your: 'שלך / שלכם', will: 'יהיה (עתיד)', be: 'להיות', ready: 'מוכן', in: 'בעוד / בתוך', ten: 'עשר', minutes: 'דקות',
-  enjoy: 'תהנו / בתיאבון', thanks: 'תודה', goodbye: 'להתראות'
+  enjoy: 'תהנו / בתיאבון', thanks: 'תודה', goodbye: 'להתראות',
+  'good morning': 'בוקר טוב', 'good night': 'לילה טוב'
 });
 // __CONV_AUDIO__
 // Recorded lines (pizzeria: man's voice, child: girl's voice).
