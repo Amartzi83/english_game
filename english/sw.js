@@ -1,6 +1,6 @@
 // Lets the installed app open offline, and picks up new versions of the game when online.
-const CACHE = 'english-game-v5';
-const CORE = ['./', './index.html', './conversations/pizza.js'];
+const CACHE = 'english-game-v6';
+const CORE = ['./', './index.html', './conversations/pizza.js', './conversations/lunapark.js', './conversations/pool.js', './conversations/candy.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)));
