@@ -1,5 +1,5 @@
 // עבודה גם בלי אינטרנט. כשמעדכנים קבצים – מעלים את מספר הגרסה
-const CACHE = 'mathgame-v11';
+const CACHE = 'mathgame-v12';
 const FILES = ['./', 'index.html', 'css/style.css', 'js/util.js', 'js/app.js', 'js/topics/pi.js', 'js/topics/fractions.js', 'js/topics/decimals.js', 'js/topics/vertical.js', 'js/topics/word.js', 'js/topics/bignum.js', 'js/topics/fracprep.js', 'js/topics/roman.js', 'js/scratchpad.js', 'js/calc.js', 'js/gate.js', 'icons/icon.svg', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -9,7 +9,8 @@ self.addEventListener('activate', e => {
 // קודם רשת (כדי לקבל נושאים חדשים), ואם אין – מהמטמון
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => {
+  // no-cache: always asks the server for the newest version (the browser's own cache could show an old one for 10 minutes)
+  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok && new URL(e.request.url).origin === location.origin) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); }
     return r;
   }).catch(() => caches.match(e.request)));
