@@ -80,7 +80,7 @@
       if (Math.random() < 0.5) [a, b] = [b, a];
       const sign = SIGN[cmp(a, b)];
       return {
-        type: 'choice', text: `השלימו &lt; או &gt; או =:<br><span class="big">${m(show(a) + '  ___  ' + show(b))}</span>`,
+        type: 'choice', text: `השלימו <span dir="ltr">&lt;</span> או <span dir="ltr">&gt;</span> או <span dir="ltr">=</span>:<br><span class="big">${m(show(a) + '  ___  ' + show(b))}</span>`,
         answer: sign, choices: ['<', '>', '='],
         hint: kind === 'sameD' ? 'מכנה שווה ← משווים מונים.' : kind === 'sameN' ? 'מונה שווה ← המכנה הגדול נותן חלקים קטנים.' : 'נסו להפוך לאותו מכנה, או להשוות לשלם או לחצי.',
         explain: `<p>${why}</p><p class="big">${m(show(a) + ' ' + sign + ' ' + show(b))}</p>`

@@ -40,7 +40,7 @@
       else { a = w + rand(1, 9) / 10; b = w + rand(11, 99) / 100; }
       const sign = Math.abs(a - b) < 1e-9 ? '=' : a > b ? '>' : '<';
       return {
-        type: 'choice', text: `השלימו &lt; או &gt; או =:<br><span class="big">${m(dec(a) + '  ___  ' + dec(b))}</span>`,
+        type: 'choice', text: `השלימו <span dir="ltr">&lt;</span> או <span dir="ltr">&gt;</span> או <span dir="ltr">=</span>:<br><span class="big">${m(dec(a) + '  ___  ' + dec(b))}</span>`,
         answer: sign, choices: ['<', '>', '='],
         hint: 'משווים קודם את השלמים, אחר כך העשיריות (הספרה הראשונה אחרי הנקודה), ואז המאיות. מספר ספרות ארוך לא אומר גדול יותר!',
         explain: `<p>אפשר להוסיף 0 בסוף כדי שיהיו אותן ספרות: ${m(Number(a).toFixed(2) + ' ' + sign + ' ' + Number(b).toFixed(2))}</p>`

@@ -489,8 +489,8 @@
     render();
   }
   function quizHTML(q) {
-    return `<div class="quiz"><div class="q-title">🧩 בדקו את עצמכם: ${q.q}</div>
-      <div class="q-opts">${U.shuffle(q.options).map(o => `<button class="btn qopt" data-v="${U.esc(o)}">${o}</button>`).join('')}</div></div>`;
+    return `<div class="quiz"><div class="q-title">🧩 בדקו את עצמכם: ${signLTR(q.q)}</div>
+      <div class="q-opts">${U.shuffle(q.options).map(o => `<button class="btn qopt" data-v="${U.esc(o)}">${signLTR(o)}</button>`).join('')}</div></div>`;
   }
   function bindQuiz(root, q) {
     on('.qopt', (e, b) => {
@@ -724,8 +724,13 @@
     if (q.type === 'number') return Number(s);
     return s;
   }
+  // < and > flip inside right-to-left Hebrew text, so a sign on its own is always shown left-to-right
+  // Text with no Hebrew (signs, exercises like 2,994 − 1,656, mixed numbers) is shown left-to-right, so nothing gets reversed
+  const signLTR = c => (/^[<>=]$/.test(String(c)) ? `<span dir="ltr">${U.esc(c)}</span>`
+    : /[\u0590-\u05FF]/.test(String(c)) ? c : `<span dir="ltr">${c}</span>`);
   function fmtAns(q, v) {
     if (v === undefined || v === null) return '';
+    if (/^[<>=]$/.test(String(v))) return signLTR(v);
     if (q.type === 'fraction') return U.frac(v);
     if (q.type === 'decimal') return `<span dir="ltr">${U.esc(v)}</span>`;
     if (typeof v === 'number' && Math.abs(v) >= 10000) return `<span dir="ltr">${v.toLocaleString('en-US')}</span>`;
@@ -816,7 +821,7 @@
   }
   function answerArea(q, mode) {
     if (q.type === 'choice') {
-      return `<div class="choices">${q.choices.map(c => `<button class="btn choice" data-v="${U.esc(c)}">${c}</button>`).join('')}</div>`;
+      return `<div class="choices">${q.choices.map(c => `<button class="btn choice" data-v="${U.esc(c)}">${signLTR(c)}</button>`).join('')}</div>`;
     }
     if (mode === 'balloons') {
       const opts = U.shuffle([q.answer].concat(q.distractors.slice(0, 3)));

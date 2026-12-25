@@ -336,11 +336,11 @@
         const s = pick([r, r - 1, r + 1]);
         const sign = r === s ? '=' : r > s ? '>' : '<';
         return {
-          type: 'choice', text: `השלימו &lt; או &gt; או = <b>בלי לחשב הכול</b>:<br>${m(fmt(B) + ' + ' + p + ' : ' + q + '  ___  ' + fmt(B) + ' + ' + s)}`,
+          type: 'choice', text: `השלימו <span dir="ltr">&lt;</span> או <span dir="ltr">&gt;</span> או <span dir="ltr">=</span> <b>בלי לחשב הכול</b>:<br>${m(fmt(B) + ' + ' + p + ' : ' + q + '  ___  ' + fmt(B) + ' + ' + s)}`,
           answer: sign, choices: ['<', '>', '='],
           hint: `בשני הצדדים יש ${fmt(B)}. מספיק להשוות את מה שמוסיפים: ${m(p + ' : ' + q)} מול ${s}.`,
           explain: `<ol class="steps"><li>בשני הצדדים מתחילים ב-${N(B)}, אז לא צריך לחשב אותו.</li>
-            <li>לפי סדר הפעולות, החילוק קודם: ${m(p + ' : ' + q + ' = ' + r)}</li><li>${m(r + ' ' + sign + ' ' + s)}, לכן הסימן הוא <b>${sign}</b></li></ol>`
+            <li>לפי סדר הפעולות, החילוק קודם: ${m(p + ' : ' + q + ' = ' + r)}</li><li>${m(r + ' ' + sign + ' ' + s)}, לכן הסימן הוא <b dir="ltr">${sign}</b></li></ol>`
         };
       }
       const target = pick([4000, 5000, 3000]), add = 1000, prod = target - add;
