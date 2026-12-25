@@ -1,5 +1,5 @@
 // Lets the installed app open offline, and picks up new versions of the game when online.
-const CACHE = 'english-game-v9';
+const CACHE = 'english-game-v10';
 const CORE = ['./', './index.html', './conversations/pizza.js', './conversations/lunapark.js', './conversations/pool.js', './conversations/candy.js', './conversations/supermarket.js', './conversations/doctor.js', './conversations/school.js', './conversations/lost.js', './conversations/restaurant.js', './conversations/airport.js', './conversations/zoo.js', './conversations/birthday.js', './conversations/clothes.js'];
 
 self.addEventListener('install', e => {

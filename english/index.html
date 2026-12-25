@@ -1353,8 +1353,7 @@ function bubbleHTML(line, n) {
   const C = S.conv, me = line.who === 'me';
   return `<div class="msg ${line.who}"><span class="who" aria-hidden="true">${me ? avatarOf(P) : C.c.them.icon}</span>
     <div class="bubble"><div class="en-line">${wordsHTML(line.en)}</div>
-      <div class="he-line" ${P.convHe ? '' : 'hidden'} data-he="${n}">${esc(line.he)}</div>
-      <div class="tools"><button data-act="conv-say" data-n="${n}">🔊</button><button data-act="conv-he" data-n="${n}">תרגום</button></div></div></div>`;
+      <div class="tools"><button data-act="conv-say" data-n="${n}">🔊</button></div></div></div>`;
 }
 // What an answer option means, shown when the child taps it once.
 function optionHe(step, o) {
@@ -1368,14 +1367,13 @@ function turnHTML() {
   const sentence = step.pick ? '' : `<div class="en-line">${wordsHTML(step.en.split('___')[0])}<span class="gapw">?</span>${wordsHTML(step.en.split('___')[1] || '')}</div>`;
   return `<div class="turn" id="turn"><p class="prompt">${step.pick ? 'מה עונים? בחרו משפט:' : 'השלימו את המשפט:'}</p>${sentence}
     <div class="opts ${step.pick ? 'sentences' : ''}">${shuffle(step.options).map(o => `<button data-act="conv-pick" data-v="${esc(o)}" data-tr="${esc(optionHe(step, o))}" data-say="${esc(o)}" ${C.tried && C.tried.includes(o) ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
-    <p class="setting-note">לחיצה אחת מראה מה זה אומר. לחיצה שנייה בוחרת.</p>
+    <p class="setting-note">${step.pick ? 'לחיצה אחת משמיעה את המשפט. לחיצה על מילה מראה מה היא אומרת. לחיצה שנייה בוחרת.' : 'לחיצה אחת מראה מה המילה אומרת. לחיצה שנייה בוחרת.'}</p>
     <p class="feedback" id="conv-msg" aria-live="polite"></p></div>`;
 }
 function renderConv() {
   const C = S.conv;
   show(`${topBar(true)}
-    <div class="conv-bar"><h2 class="section-title">${C.c.icon} ${C.c.title}</h2>
-      <button class="icon-btn" data-act="conv-he-all">${P.convHe ? 'הסתרת התרגום' : 'הצגת תרגום'}</button></div>
+    <div class="conv-bar"><h2 class="section-title">${C.c.icon} ${C.c.title}</h2></div>
     <p class="setting-note">לוחצים על מילה כדי לראות מה היא אומרת. 🔊 משמיע את המשפט שוב.</p>
     <div class="chat" id="chat">${C.lines.map((l, n) => bubbleHTML(l, n)).join('')}</div>
     <div id="turn-slot">${turnHTML()}</div>`, 'conv');
@@ -2040,12 +2038,13 @@ const ACT = {
     if (b.classList.contains('open')) return convPick(b.dataset.v);
     document.querySelectorAll('.turn .opts button.open').forEach(x => { x.classList.remove('open'); x.textContent = x.dataset.v; });
     b.classList.add('open');
-    b.innerHTML = `${esc(b.dataset.v)}${b.dataset.tr ? `<span class="opt-tr">${esc(b.dataset.tr)}</span>` : ''}`;
+    // Whole sentences are not translated: their words can be tapped one by one. A single-word answer shows what the word means.
+    const pickStep = S.conv && S.conv.c.steps[S.conv.i] && S.conv.c.steps[S.conv.i].pick;
+    b.innerHTML = pickStep ? `${wordsHTML(b.dataset.v)}<span class="opt-tr">👆 לחצו על מילה כדי לתרגם אותה</span>`
+      : `${esc(b.dataset.v)}${b.dataset.tr ? `<span class="opt-tr">${esc(b.dataset.tr)}</span>` : ''}`;
     if (!(S.conv && S.conv.busy)) playLine(b.dataset.v);
   },
   'conv-say': b => { const l = S.conv && S.conv.lines[+b.dataset.n]; if (l && !S.conv.busy) playLine(l.en); },
-  'conv-he': b => { const el = document.querySelector(`[data-he="${b.dataset.n}"]`); if (el) el.hidden = !el.hidden; },
-  'conv-he-all': () => { P.convHe = !P.convHe; save(); document.querySelectorAll('[data-he]').forEach(x => { x.hidden = !P.convHe; }); document.querySelector('[data-act="conv-he-all"]').textContent = P.convHe ? 'הסתרת התרגום' : 'הצגת תרגום'; },
   'conv-replay': () => replayConv(),
   'run-assign': b => runAssigned(b.dataset.id),
   'send-result': () => S.lastResult && shareLink(`${baseUrl()}#result=${enc64(S.lastResult)}`, `התוצאה של ${S.lastResult.name} במבחן: ${S.lastResult.pct}%`),
@@ -2062,6 +2061,8 @@ const ACT = {
 app.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (!b || b.disabled) return;
+  // A tapped word inside an answer only opens its translation box; it does not choose the answer.
+  if (b.dataset.act === 'conv-pick' && e.target.closest('.w')) return;
   if (ACT[b.dataset.act]) ACT[b.dataset.act](b);
 });
 // Letter keys pick an answer on the fill-in screens.
