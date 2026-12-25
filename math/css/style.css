@@ -451,3 +451,4 @@ body.calc-locked .calc-btn { opacity: .45; }
 .pv-d .pv-off { opacity: .25; }
 .fr-table { max-width: 320px; margin: 10px auto; }
 .roman { font-family: Georgia, "Times New Roman", serif; letter-spacing: .06em; color: #7c3aed; }
+.rtab { margin: 10px auto; } .rtab td { min-width: 2.2em; text-align: center; }
