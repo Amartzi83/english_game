@@ -1,5 +1,5 @@
 // =====================================================
-// נושא: מספרים עשרוניים וספרות רומיות (הספרות הרומיות בשיטת חידות, תרגול קל)
+// שני נושאים בקובץ אחד: מספרים עשרוניים (דרך כסף) וספרות רומיות (בשיטת חידות, תרגול קל)
 // =====================================================
 (function () {
   const { rand, pick, m, shuffle, cleanDistractors, dec } = MG.util;
@@ -182,19 +182,37 @@
     { title: 'כללים קצרים 🧩', style: 'steps', slides: [{ title: 'לזכור', html: `<ol class="steps big-steps"><li>שקלים.אגורות</li><li>מיישרים נקודות</li><li>I V X L C = 1 5 10 50 100</li><li>קטן לפני גדול = מורידים</li></ol>` }] }
   ];
 
+  const RL = (r) => RM(r);
+  const decSummary = { title: 'סיכום 🏁', html: `<ul class="summary"><li>🪙 עשרוני = שקלים ואגורות: עשיריות, ואז מאיות.</li><li>⚖️ משווים ספרה-ספרה משמאל, ומשלימים אפסים.</li><li>➕ מיישרים נקודה מתחת לנקודה.</li></ul>` };
+  const romSummary = { title: 'סיכום 🏁', html: `<ul class="summary"><li>🏛️ ${RL('I')}=1, ${RL('V')}=5, ${RL('X')}=10, ${RL('L')}=50, ${RL('C')}=100</li><li>➕ קטן <b>אחרי</b> גדול – מוסיפים.</li><li>➖ קטן <b>לפני</b> גדול – מורידים.</li><li>3️⃣ אותה אות לכל היותר 3 פעמים ברצף.</li></ul>` };
+  const decRules = { title: 'כללים קצרים 🧩', style: 'steps', slides: [{ title: 'לזכור', html: `<ol class="steps big-steps"><li>שקלים.אגורות</li><li>משלימים אפס בסוף כדי להשוות</li><li>מיישרים נקודות בחיבור ובחיסור</li></ol>` }] };
+  const decMoney = { title: 'בחנות 🛍️', style: 'story', slides: [{ title: 'קונים בקיוסק', html: `<p>ארטיק עולה ${m('4.50')} ₪ ומסטיק ${m('1.20')} ₪. יחד: ${m('4.50 + 1.20 = 5.70')} ₪.</p><p>מה יקר יותר, ${m('0.9')} ₪ או ${m('0.85')} ₪? ${m('0.90 > 0.85')} – 90 אגורות יותר מ־85.</p>`, quiz: { q: '3.40 ₪ + 2.50 ₪ = ?', options: ['5.90', '5.09', '59', '6.90'], answer: '5.90' } }] };
+  const romRules = { title: 'כללים קצרים 🧩', style: 'steps', slides: [{ title: 'לזכור', html: `<ol class="steps big-steps"><li>I V X L C = 1 5 10 50 100</li><li>קטן אחרי גדול = מוסיפים</li><li>קטן לפני גדול = מורידים</li><li>לא יותר מ־3 אותיות זהות ברצף</li></ol>` }] };
+  const romLine = { title: 'שעון רומי 🕰️', style: 'line', slides: [{ title: 'סביב השעון', html: `<div class="numline" dir="ltr"><span>${RL('I')}</span><span class="jump">➜</span><span>${RL('II')}</span><span class="jump">➜</span><span>${RL('III')}</span><span class="jump">➜</span><span class="land">${RL('IV')}</span><span class="jump">➜</span><span>${RL('V')}</span><span class="jump">➜</span><span>${RL('VI')}</span></div><p>אחרי ${RL('III')} לא כותבים IIII, אלא ${RL('IV')} – אחד לפני חמש.</p>` }] };
+
   MG.registerTopic({
-    id: 'roman', title: 'עשרוניים וספרות רומיות', subtitle: 'כסף ועשרוניים, וחידות בקוד הרומי', icon: '🏛️', grade: 'ה', noCap: true,
+    id: 'decmoney', title: 'מספרים עשרוניים', subtitle: 'עשרוניים דרך כסף: כתיבה, השוואה וחיבור', icon: '🪙', grade: 'ה', noCap: true,
     skills: {
       money: { name: 'עשרוניים בכסף', icon: '🪙', alt: 1, parentTip: 'שחקו בחנות: 3 שקלים ו־50 אגורות = 3.50 ₪.' },
-      dcompare: { name: 'השוואת עשרוניים', icon: '⚖️', alt: 2, parentTip: 'משלימים אפס בסוף (0.7 = 0.70) ומשווים כמו אגורות.' },
-      dadd: { name: 'חיבור וחיסור עשרוניים', icon: '➕', alt: 3, parentTip: 'כתבו במחברת: נקודה מתחת לנקודה.' },
+      dcompare: { name: 'השוואת עשרוניים', icon: '⚖️', alt: 0, parentTip: 'משלימים אפס בסוף (0.7 = 0.70) ומשווים כמו אגורות.' },
+      dadd: { name: 'חיבור וחיסור עשרוניים', icon: '➕', alt: 2, parentTip: 'כתבו במחברת: נקודה מתחת לנקודה.' }
+    },
+    generate(skill, level) { const q = generators[skill](level); q.skill = skill; q.level = level; return q; },
+    lesson: [lesson[0], lesson[1], decSummary], method: [method[2]], alternatives: [alternatives[2], decMoney, decRules],
+    testPlan: [['money', 1], ['money', 2], ['money', 3], ['dcompare', 1], ['dcompare', 1], ['dcompare', 2], ['dcompare', 3],
+      ['dadd', 1], ['dadd', 1], ['dadd', 2], ['dadd', 2], ['dadd', 3]]
+  });
+
+  MG.registerTopic({
+    id: 'roman', title: 'ספרות רומיות', subtitle: 'מפענחים את הקוד הרומי – בחידות', icon: '🏛️', grade: 'ה', noCap: true,
+    skills: {
       rread: { name: 'פענוח מספר רומי', icon: '🕵️', alt: 0, parentTip: 'חפשו יחד ספרות רומיות בשעון או בספר וקראו אותן.' },
-      rwrite: { name: 'כתיבה ברומית', icon: '🏛️', alt: 0, parentTip: 'כתבו את גיל הילד/ה ואת תאריך היום בספרות רומיות.' },
+      rwrite: { name: 'כתיבה ברומית', icon: '🏛️', alt: 2, parentTip: 'כתבו את גיל הילד/ה ואת תאריך היום בספרות רומיות.' },
       rriddle: { name: 'חידות רומיות', icon: '🔐', alt: 1, parentTip: 'המציאו חידה: "אני X ועוד V – מי אני?"' }
     },
     generate(skill, level) { const q = generators[skill](level); q.skill = skill; q.level = level; return q; },
-    lesson, method, alternatives,
-    testPlan: [['money', 1], ['money', 2], ['dcompare', 1], ['dcompare', 2], ['dadd', 1], ['dadd', 2],
-      ['rriddle', 1], ['rread', 1], ['rread', 2], ['rwrite', 1], ['rwrite', 2], ['rriddle', 2]]
+    lesson: [lesson[2], lesson[3], romSummary], method: [method[0], method[1]], alternatives: [alternatives[0], alternatives[1], romLine, romRules],
+    testPlan: [['rriddle', 1], ['rriddle', 1], ['rread', 1], ['rread', 1], ['rwrite', 1], ['rwrite', 1],
+      ['rriddle', 2], ['rread', 2], ['rread', 2], ['rwrite', 2], ['rriddle', 2], ['rread', 3]]
   });
 })();
