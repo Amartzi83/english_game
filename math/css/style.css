@@ -452,3 +452,17 @@ body.calc-locked .calc-btn { opacity: .45; }
 .fr-table { max-width: 320px; margin: 10px auto; }
 .roman { font-family: Georgia, "Times New Roman", serif; letter-spacing: .06em; color: #7c3aed; }
 .rtab { margin: 10px auto; } .rtab td { min-width: 2.2em; text-align: center; }
+/* ספרות רומיות: מקלדת ומשבצת בטבלה */
+.roman-keys { grid-template-columns: repeat(4, 1fr); }
+.roman-keys .key { font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #7c3aed; }
+.roman-keys .key.del { grid-column: span 1; }
+.roman-keys .key.ok { grid-column: span 3; }
+.answer-display.roman { font-family: Georgia, "Times New Roman", serif; color: #7c3aed; letter-spacing: .08em; }
+.rslot { display: inline-block; min-width: 3em; padding: 2px 8px; border: 2px dashed #7c3aed; border-radius: 8px; background: #faf5ff;
+  font-family: Georgia, "Times New Roman", serif; font-weight: 700; color: #7c3aed; letter-spacing: .06em; }
+.rslot.filled { border-style: solid; }
+.rtab td { font-size: 1.1em; padding: 5px 10px; }
+.rtab .rhead td { background: #fde68a; font-weight: 800; }
+.roman-keys .key.ok, .roman-keys .key.del { color: inherit; font-family: inherit; }
+.roman-keys .key.ok { color: #fff; }
+.sheet-btn { display: block; text-align: center; margin: 14px auto; max-width: 520px; }

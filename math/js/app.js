@@ -403,6 +403,7 @@
           ${s.id === 'test' && best !== null ? `<div class="small">שיא: ${best}%</div>` : ''}
         </button>`).join('')}
       </div>
+      ${topic.sheet ? `<a class="btn primary big sheet-btn" href="${topic.sheet}">📄 ${topic.sheetName || 'דף עבודה'}</a>` : ''}
       ${weak.length ? `<div class="panel weak">
         <h3>💪 כדאי לחזק:</h3>
         ${weak.map(id => `<div class="weak-row"><span>${topic.skills[id].icon} ${topic.skills[id].name}</span>
@@ -733,6 +734,7 @@
     if (/^[<>=]$/.test(String(v))) return signLTR(v);
     if (q.type === 'fraction') return U.frac(v);
     if (q.type === 'decimal') return `<span dir="ltr">${U.esc(v)}</span>`;
+    if (q.type === 'roman') return `<b class="roman" dir="ltr">${U.esc(v)}</b>`;
     if (typeof v === 'number' && Math.abs(v) >= 10000) return `<span dir="ltr">${v.toLocaleString('en-US')}</span>`;
     return U.esc(String(v));
   }
@@ -742,9 +744,16 @@
     if (q.type === 'number') return Number(v) === q.answer;
     if (q.type === 'decimal') return Math.abs(parseFloat(v) - parseFloat(q.answer)) < 1e-9;
     if (q.type === 'fraction') return U.fracEq(v, q.answer);
+    if (q.type === 'roman') return String(v).toUpperCase() === q.answer;
     return false;
   }
   function keypadHTML(q) {
+    // ספרות רומיות: מקלדת של I V X L, והתשובה נכתבת ישר למשבצת הריקה בטבלה (כמו בחוברת)
+    if (q.type === 'roman') {
+      return `<div class="answer-display roman" id="disp" dir="ltr">&nbsp;</div><div class="keypad roman-keys" dir="ltr">
+        ${['I', 'V', 'X', 'L'].map(k => `<button class="key" data-k="${k}">${k}</button>`).join('')}
+        <button class="key del" data-k="del">⌫</button><button class="key ok wide" data-k="ok">✔ בדיקה</button></div>`;
+    }
     let disp;
     if (q.type === 'fraction') {
       disp = `<div class="answer-display frac-in" dir="ltr">
@@ -796,6 +805,16 @@
         else if (/\d/.test(k) && val.length < cells.length) val = k + val;
         upd();
       };
+    } else if (q.type === 'roman') {
+      let val = '';
+      const disp = $('#disp', root);
+      const upd = () => { disp.innerHTML = val || '&nbsp;'; document.querySelectorAll('.rslot').forEach(c => { c.textContent = val || '?'; c.classList.toggle('filled', !!val); }); };
+      press = k => {
+        if (k === 'del') val = val.slice(0, -1);
+        else if (k === 'ok') { if (val) onSubmit(val, () => { val = ''; upd(); }); return; }
+        else if (/^[IVXL]$/.test(k) && val.length < 8) val += k;
+        upd();
+      };
     } else {
       let val = '';
       const disp = $('#disp', root);
@@ -812,6 +831,7 @@
     $$('.key', root).forEach(b => b.addEventListener('click', () => { SFX.click(); press(b.dataset.k); }));
     keyHandler = e => {
       if (e.target && e.target.tagName === 'TEXTAREA') return;
+      if (q.type === 'roman' && /^[ivxlIVXL]$/.test(e.key)) return press(e.key.toUpperCase());
       if (/^[0-9]$/.test(e.key)) press(e.key);
       else if (e.key === '.' || e.key === ',') press('.');
       else if (e.key === '/' || e.key === 'Tab' || e.key === 'ArrowDown') { e.preventDefault(); press('next'); }

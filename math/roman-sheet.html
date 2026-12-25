@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>הכרת השיטה הרומית – דף עבודה</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#f59e0b">
+<style>
+  /* דף עבודה כמו בחוברת "הכרת השיטה הרומית" – כל לחיצה על "דף חדש" נותנת מספרים חדשים */
+  :root { --y: #fcd34d; --y2: #fef3c7; --ink: #1f2937; --muted: #6b7280; --ok: #16a34a; --bad: #dc2626; --pu: #6d28d9; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Rubik", "Segoe UI", Arial, sans-serif; background: #e5e7eb; color: var(--ink); padding-bottom: 90px; }
+  .top { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; padding: 10px 12px; background: #fff; box-shadow: 0 2px 8px #0002; }
+  .top a, .top button { font: inherit; border: 0; border-radius: 12px; padding: 8px 12px; cursor: pointer; text-decoration: none; }
+  .top .back { background: #f3f4f6; color: var(--ink); }
+  .top .new { background: var(--pu); color: #fff; margin-inline-start: auto; }
+  .top .score { font-weight: 800; }
+  .page { max-width: 760px; margin: 14px auto; background: #fff; border-radius: 6px; box-shadow: 0 4px 18px #0002; padding: 18px 18px 26px; position: relative; }
+  .page-n { position: absolute; bottom: 8px; left: 14px; font-family: Georgia, serif; color: var(--muted); }
+  .banner { display: flex; align-items: center; gap: 10px; border-bottom: 4px solid #ec4899; padding-bottom: 6px; margin-bottom: 12px; }
+  .banner .a { background: var(--y); border-radius: 50%; width: 34px; height: 34px; display: grid; place-items: center; font-weight: 900; }
+  .banner h1 { margin: 0; font-size: 1.4rem; color: #be185d; }
+  .note { border: 3px solid var(--y); border-radius: 10px; padding: 10px 14px; margin: 10px 0; background: #fffbeb; position: relative; }
+  .note::before { content: "!"; position: absolute; top: -12px; right: -10px; background: var(--y); width: 24px; height: 34px; border-radius: 6px; display: grid; place-items: center; font-weight: 900; }
+  .note b { display: block; margin-bottom: 4px; }
+  .ex { counter-increment: ex; margin: 22px 0 8px; font-weight: 700; }
+  .ex .n { color: var(--pu); margin-inline-end: 6px; }
+  .sub { color: var(--muted); font-weight: 400; display: block; }
+  .rom { font-family: Georgia, "Times New Roman", serif; letter-spacing: .05em; }
+  .check { display: flex; gap: 6px; align-items: center; color: #0369a1; font-size: .92rem; margin-top: 6px; }
+  .check::before { content: "👀 בדיקה:"; font-weight: 700; }
+  /* 1. מתיחת קווים */
+  .match { position: relative; display: grid; grid-template-rows: auto 70px auto; padding: 6px 10px; }
+  .match svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .row { display: flex; justify-content: space-around; direction: ltr; }
+  .dot { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; font: inherit; cursor: pointer; min-width: 60px; }
+  .dot i { width: 18px; height: 18px; border-radius: 50%; background: #f59e0b; border: 3px solid #fff; box-shadow: 0 0 0 2px #f59e0b; }
+  .dot.sel i { background: var(--pu); box-shadow: 0 0 0 3px var(--pu); }
+  .dot span { font-size: 1.3rem; font-weight: 700; }
+  .dot.ok span { color: var(--ok); } .dot.bad span { color: var(--bad); }
+  /* 2. טבלה */
+  .tables { display: flex; gap: 10px; direction: ltr; justify-content: center; flex-wrap: wrap; }
+  table.t { border-collapse: collapse; border: 2px solid #9ca3af; border-radius: 8px; overflow: hidden; }
+  table.t td { border-bottom: 1px solid #d1d5db; padding: 4px 8px; text-align: center; min-width: 46px; height: 40px; font-size: 1.15rem; }
+  table.t td.num { background: var(--y); font-weight: 700; }
+  input.r { width: 70px; font: 700 1.1rem Georgia, "Times New Roman", serif; letter-spacing: .05em; text-align: center; border: 0; border-bottom: 2px solid #9ca3af;
+    background: #f9fafb; padding: 3px 2px; text-transform: uppercase; color: var(--pu); direction: ltr; border-radius: 4px 4px 0 0; }
+  input.r:focus { outline: 2px solid var(--pu); background: #f5f3ff; }
+  input.r.ok { border-color: var(--ok); background: #dcfce7; color: var(--ok); }
+  input.r.bad { border-color: var(--bad); background: #fee2e2; color: var(--bad); }
+  .disc { border: 3px solid #f59e0b; border-radius: 10px; padding: 8px 14px; margin-top: 14px; }
+  .disc b { color: #b45309; }
+  /* 3. כתבו בשיטה הרומית */
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 10px; }
+  .item { display: flex; align-items: center; gap: 6px; }
+  .item .let { background: var(--y); border-radius: 4px; font-size: .75rem; font-weight: 800; padding: 1px 5px; }
+  .item .q { font-size: 1.15rem; white-space: nowrap; direction: ltr; }
+  .ans-he { display: block; font-size: .8rem; color: var(--bad); min-height: 1em; }
+  /* 4. תרגילים */
+  .grid2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 12px; }
+  .exbox { border: 1px solid #e5e7eb; border-radius: 10px; padding: 8px; }
+  .exbox .q { font: 1.2rem Georgia, "Times New Roman", serif; direction: ltr; text-align: left; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .exbox input.d { width: 100%; margin-top: 6px; font: 1rem inherit; border: 0; border-bottom: 1px dashed #9ca3af; direction: ltr; text-align: left; background: transparent; }
+  .example { border: 2px solid #60a5fa; border-radius: 10px; position: relative; }
+  .example::before { content: "דוגמה"; position: absolute; top: -12px; left: 10px; background: #60a5fa; color: #fff; font-size: .75rem; padding: 1px 8px; border-radius: 6px; }
+  .flags { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 12px; direction: ltr; }
+  .flag { position: relative; padding: 4px 8px 4px 14px; font: 700 1.05rem Georgia, serif; background: var(--y); border: 2px solid #b45309; }
+  .flag::before { content: ""; position: absolute; left: -4px; top: -4px; bottom: -30px; width: 3px; background: #374151; }
+  .flag.got { background: #bbf7d0; border-color: var(--ok); }
+  /* מקלדת רומית צפה */
+  .keys { position: fixed; bottom: 0; left: 0; right: 0; display: flex; gap: 8px; justify-content: center; padding: 10px; background: #fff; box-shadow: 0 -2px 10px #0002; z-index: 6; direction: ltr; }
+  .keys button { font: 700 1.3rem Georgia, "Times New Roman", serif; min-width: 56px; padding: 10px; border: 0; border-radius: 12px; background: #f5f3ff; color: var(--pu); cursor: pointer; box-shadow: 0 3px 0 #ddd6fe; }
+  .keys .del { background: #fef3c7; color: #92400e; box-shadow: 0 3px 0 #fde68a; }
+  .keys .go { background: var(--ok); color: #fff; font-family: inherit; font-size: 1.05rem; box-shadow: 0 3px 0 #166534; }
+  .result { text-align: center; font-size: 1.2rem; font-weight: 800; margin: 12px auto; max-width: 760px; min-height: 1.4em; }
+  @media (max-width: 560px) { .rules { grid-template-columns: 1fr !important; } .grid3 { grid-template-columns: repeat(2, 1fr); } .grid2 { grid-template-columns: 1fr; } input.r { width: 62px; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <a class="back" href="./">‹ חזרה</a>
+  <span class="score" id="score">דף 1</span>
+  <button class="new" id="new">📄 דף חדש</button>
+</div>
+
+<div class="page" id="p1">
+  <div class="banner"><span class="a">א</span><h1>הכרת השיטה הרומית</h1></div>
+  <div class="note"><b>הספרות הרומיות</b>הנה סימנים המשמשים לכתיבת מספרים בשיטה הרומית:<br>
+    המספר 1 נכתב כך: <span class="rom">I</span>.<br>המספר 5 נכתב כך: <span class="rom">V</span>.<br>המספר 10 נכתב כך: <span class="rom">X</span>.</div>
+
+  <div class="ex"><span class="n">1.</span>כיצד לדעתכם כותבים את המספרים האלה בספרות רומיות?<span class="sub">מתחו קו ישר מכל מספר אל המספר בספרות רומיות. (לוחצים על מספר ואחר כך על המספר הרומי שלו)</span></div>
+  <div class="match" id="match"><svg id="lines"></svg><div class="row" id="mTop"></div><div></div><div class="row" id="mBot"></div></div>
+
+  <div class="ex"><span class="n">2.</span>א. השלימו את המספרים מפעילות 1 בספרות רומיות.<span class="sub">ב. השלימו בטבלה את המספרים החסרים בספרות רומיות.</span></div>
+  <div class="tables" id="tables"></div>
+  <div class="disc"><b>💬 דיון:</b> המספר 4 נכתב בספרות רומיות כך: <span class="rom">IV</span>.<br>• מדוע לדעתכם המספר 4 נכתב כך?<br>• כיצד לדעתכם נכתב המספר 9? והמספר 14?</div>
+  <span class="page-n rom" id="pn1">CXVIII</span>
+</div>
+
+<div class="page" id="p2">
+  <div class="note"><b>כללים לחישוב ערך של מספר בשיטה הרומית</b>בשיטה הרומית מחברים את ערכי הספרות של מספר משמאל לימין, אולם אם יש במספר ספרה שערכה קטן מערך הספרה שמימינה, מחסרים את ערכה מהספרה שמימינה במקום לחבר אותה.
+    <div class="rom rules" dir="ltr" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 20px;margin-top:8px;background:var(--y2);padding:8px;border-radius:8px">
+      <span>XVI = 10 + 5 + 1 = 16</span><span>VI = 5 + 1 = 6</span><span>XIV = 10 + (5 − 1) = 14</span><span>IV = 5 − 1 = 4</span>
+      <span>XIX = 10 + (10 − 1) = 19</span><span>XIII = 10 + 1 + 1 + 1 = 13</span></div></div>
+
+  <div class="ex"><span class="n">3.</span>כתבו בשיטה הרומית.</div>
+  <div class="grid3" id="write"></div>
+  <div class="check">האם כתבתם את הספרה X ארבע פעמים ברצף, או את הספרה I ארבע פעמים?</div>
+
+  <div class="ex"><span class="n">4.</span>כתבו את התרגילים בשיטה העשרונית ופתרו אותם.</div>
+  <div class="grid2" id="calc"></div>
+  <div class="check">האם קיבלתם את התוצאות שעל הדגלים?</div>
+  <div class="flags" id="flags"></div>
+  <span class="page-n rom" id="pn2">CXIX</span>
+</div>
+
+<div class="result" id="result"></div>
+<div class="keys" id="keys">
+  <button data-k="I">I</button><button data-k="V">V</button><button data-k="X">X</button><button data-k="L">L</button>
+  <button class="del" data-k="del">⌫</button><button class="go" id="checkAll">✔ בדיקה</button>
+</div>
+
+<script>
+(function () {
+  const R = [[100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  const rom = n => { let s = ''; for (const [v, r] of R) while (n >= v) { s += r; n -= v; } return s; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const pickDistinct = (k, a, b, not = []) => { const s = new Set(); while (s.size < k) { const x = rand(a, b); if (!not.includes(x)) s.add(x); } return [...s]; };
+  const $ = s => document.querySelector(s);
+  const KEY = 'romanSheet.v1';
+  const store = JSON.parse(localStorage.getItem(KEY) || '{"sheets":0,"best":0}');
+  let sheetNo = store.sheets + 1, matchPairs = {}, matchSel = null, M = [];
+
+  function build() {
+    $('#result').textContent = '';
+    $('#score').textContent = `דף ${sheetNo}`;
+    $('#pn1').textContent = rom(sheetNo * 2 + 1 <= 89 ? sheetNo * 2 + 1 : 1); $('#pn2').textContent = rom(sheetNo * 2 + 2 <= 89 ? sheetNo * 2 + 2 : 2);
+    // 1. ארבעה מספרים למתיחת קווים (כמו 3, 7, 12, 20)
+    M = [rand(2, 4), rand(6, 9), rand(11, 15), rand(16, 20)];
+    matchPairs = {}; matchSel = null;
+    $('#mTop').innerHTML = shuffle(M).map(n => `<button class="dot" data-n="${n}"><span>${n}</span><i></i></button>`).join('');
+    $('#mBot').innerHTML = shuffle(M).map(n => `<button class="dot" data-r="${n}"><i></i><span class="rom">${rom(n)}</span></button>`).join('');
+    drawLines();
+    // 2. טבלת 1–20 בארבעה טורים, עם משבצות חסרות (תמיד גם 4, 9, 14 – כמו בדיון)
+    const miss = new Set([4, 9, 14, ...pickDistinct(5, 1, 20, [4, 9, 14])]);
+    let t = '';
+    for (let c = 0; c < 4; c++) {
+      t += '<table class="t">';
+      for (let i = 1; i <= 5; i++) { const n = c * 5 + i; t += `<tr><td class="num">${n}</td><td>${miss.has(n) ? `<input class="r" data-a="${rom(n)}" aria-label="${n}">` : `<span class="rom">${rom(n)}</span>`}</td></tr>`; }
+      t += '</table>';
+    }
+    $('#tables').innerHTML = t;
+    // 3. תשעה מספרים: טור קל (2–9), טור בינוני (11–21), טור קשה (25–39) – כמו בחוברת
+    const cols = [pickDistinct(3, 2, 9), pickDistinct(3, 11, 21), pickDistinct(3, 22, 39)];
+    const letters = 'אבגדהוזחט';
+    let w = '', k = 0;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) {
+      const n = cols[c][r];
+      w += `<div class="item"><span class="let">${letters[k++]}</span><span class="q">${n} =</span><span><input class="r" data-a="${rom(n)}"><span class="ans-he"></span></span></div>`;
+    }
+    $('#write').innerHTML = w;
+    // 4. תרגילים כמו בחוברת: דוגמה + 8 תרגילים (חיבור, חיסור, כפל, חילוק), התוצאות על הדגלים
+    const ex = [];
+    const add = (a, b, op) => ex.push({ a, b, op, v: op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b });
+    let a = rand(2, 9), b = rand(2, 9); add(a, b, '+');
+    a = rand(4, 6); b = rand(2, 3); add(a, b, '×');
+    b = rand(2, 3); a = b * rand(2, 4); add(a, b, ':');
+    a = rand(10, 15); b = rand(2, 9); add(a, b, '−');
+    a = rand(10, 15); b = rand(5, 9); add(a, b, '+');
+    a = rand(16, 25); b = rand(2, 5); add(a, b, '−');
+    a = rand(5, 10); b = rand(11, 21); add(a, b, '+');   // עד 31, כמו X + XXI בחוברת
+    a = rand(6, 12); b = rand(3, 9); add(a, b, '+');
+    const exm = { a: rand(1, 4), b: rand(5, 8) };
+    let h = `<div class="exbox example"><div class="q"><span class="rom">${rom(exm.a)} + ${rom(exm.b)} =</span> <u class="rom">${rom(exm.a + exm.b)}</u></div><div dir="ltr" style="text-align:left">${exm.a} + ${exm.b} = ${exm.a + exm.b}</div></div>`;
+    h += ex.map(e => `<div class="exbox"><div class="q"><span class="rom">${rom(e.a)} ${e.op} ${rom(e.b)} =</span><input class="r" data-a="${rom(e.v)}"></div>
+      <input class="d" placeholder="${'בשיטה העשרונית: ' + '…'}" aria-label="התרגיל בשיטה העשרונית"><span class="ans-he"></span></div>`).join('');
+    $('#calc').innerHTML = h;
+    $('#flags').innerHTML = shuffle(ex.map(e => rom(e.v))).map(r => `<span class="flag" data-f="${r}">${r}</span>`).join('');
+    bindInputs();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // מתיחת קווים: לוחצים על מספר ואז על מספר רומי
+  document.addEventListener('click', e => {
+    const d = e.target.closest('.dot');
+    if (!d) return;
+    if (d.dataset.n) { document.querySelectorAll('.dot[data-n]').forEach(x => x.classList.remove('sel')); d.classList.add('sel'); matchSel = +d.dataset.n; }
+    else if (matchSel !== null) {
+      for (const k in matchPairs) if (matchPairs[k] === +d.dataset.r) delete matchPairs[k];
+      matchPairs[matchSel] = +d.dataset.r; matchSel = null;
+      document.querySelectorAll('.dot').forEach(x => x.classList.remove('sel', 'ok', 'bad'));
+      drawLines();
+    }
+  });
+  function drawLines(mark) {
+    const box = $('#match').getBoundingClientRect(), svg = $('#lines');
+    svg.innerHTML = Object.entries(matchPairs).map(([n, r]) => {
+      const A = document.querySelector(`.dot[data-n="${n}"] i`).getBoundingClientRect(), B = document.querySelector(`.dot[data-r="${r}"] i`).getBoundingClientRect();
+      const col = mark ? (+n === r ? '#16a34a' : '#dc2626') : '#6d28d9';
+      return `<line x1="${A.left + A.width / 2 - box.left}" y1="${A.top + A.height / 2 - box.top}" x2="${B.left + B.width / 2 - box.left}" y2="${B.top + B.height / 2 - box.top}" stroke="${col}" stroke-width="3" stroke-linecap="round"/>`;
+    }).join('');
+  }
+  window.addEventListener('resize', () => drawLines());
+
+  // הקלדה: מקלדת רומית למטה כותבת לתוך המשבצת שנבחרה
+  let focused = null;
+  function bindInputs() {
+    const ins = [...document.querySelectorAll('input.r')];
+    ins.forEach(inp => {
+      inp.setAttribute('inputmode', 'none');        // במכשיר נייד: משתמשים במקלדת הרומית שלמטה
+      inp.addEventListener('focus', () => { focused = inp; });
+      inp.addEventListener('input', () => { inp.value = inp.value.toUpperCase().replace(/[^IVXLC]/g, ''); inp.classList.remove('ok', 'bad'); });
+    });
+    focused = ins[0];
+  }
+  $('#keys').addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]');
+    if (!b || !focused) return;
+    const k = b.dataset.k;
+    focused.value = k === 'del' ? focused.value.slice(0, -1) : (focused.value + k).slice(0, 8);
+    focused.classList.remove('ok', 'bad');
+    focused.focus({ preventScroll: true });
+  });
+  // Enter עובר למשבצת הבאה
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.matches('input.r')) return;
+    const ins = [...document.querySelectorAll('input.r')], i = ins.indexOf(e.target);
+    if (ins[i + 1]) ins[i + 1].focus();
+  });
+
+  // בדיקה של כל הדף
+  $('#checkAll').addEventListener('click', () => {
+    let right = 0, total = 0;
+    document.querySelectorAll('input.r').forEach(inp => {
+      total++;
+      const ok = inp.value === inp.dataset.a;
+      inp.classList.toggle('ok', ok); inp.classList.toggle('bad', !ok);
+      const he = inp.parentElement.querySelector('.ans-he') || inp.closest('.exbox')?.querySelector('.ans-he');
+      if (he) he.textContent = ok ? '' : (inp.value ? `התשובה: ${inp.dataset.a}` : '');
+      if (ok) right++;
+    });
+    M.forEach(n => {
+      total++;
+      const ok = matchPairs[n] === n;
+      document.querySelector(`.dot[data-n="${n}"]`).classList.toggle('ok', ok);
+      document.querySelector(`.dot[data-n="${n}"]`).classList.toggle('bad', !ok);
+      if (ok) right++;
+    });
+    drawLines(true);
+    document.querySelectorAll('.flag').forEach(f => f.classList.toggle('got', [...document.querySelectorAll('#calc input.r.ok')].some(i => i.dataset.a === f.dataset.f)));
+    const pct = Math.round(right / total * 100);
+    $('#result').innerHTML = pct === 100 ? `🏆 מושלם! ${right} מתוך ${total}. לחצו "📄 דף חדש" לעוד תרגול!` : `✔ ${right} מתוך ${total} נכונות. תקנו את האדומים ובדקו שוב 💪`;
+    $('#result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    store.best = Math.max(store.best, pct);
+    if (pct === 100 && !build.done) { store.sheets = sheetNo; build.done = true; }
+    localStorage.setItem(KEY, JSON.stringify(store));
+  });
+  $('#new').addEventListener('click', () => { sheetNo++; build.done = false; build(); });
+  build();
+})();
+</script>
+</body>
+</html>

@@ -26,6 +26,14 @@
     else { if (u >= 5) { parts.push('5'); u -= 5; } for (let i = 0; i < u; i++) parts.push('1'); }
     return `<span dir="ltr">${parts.join(' + ')}</span>`;
   }
+  // תשובות שגויות נפוצות לכתיבה ברומית (לבלונים)
+  function romanWrong(n) {
+    const r = toRoman(n), out = new Set();
+    for (const t of [r.replace('IX', 'VIIII').replace('IV', 'IIII').replace('XL', 'XXXX'), toRoman(n + 1), n > 1 ? toRoman(n - 1) : 'II', r + 'I', toRoman(n + 10 <= 49 ? n + 10 : n - 10)])
+      if (t !== r && out.size < 3) out.add(t);
+    for (let k = 2; out.size < 3; k++) { const t = toRoman(n + k); if (t !== r) out.add(t); }
+    return [...out];
+  }
   const CLUES = { I: 'אצבע אחת ☝️', V: 'יד פתוחה – 5 אצבעות ✋', X: 'שתי ידיים מוצלבות – 10 🙌', L: 'חצי ממאה – 50', C: 'Centum – מאה 💯' };
 
   const generators = {
@@ -79,40 +87,26 @@
         explain: `<p class="big">${n} = ${wb(n)}</p><p>לכן ${n} = ${RM(r)}</p>`
       };
     },
-    // 2. השלימו את הטבלה (כמו טבלת 1–20 בחוברת)
+    // 2. השלימו את הטבלה (כמו טבלת 1–20 בחוברת): מקלידים את המספר הרומי ישר למשבצת
     rtable(level) {
-      const startBlock = rand(0, level === 1 ? 1 : level === 2 ? 3 : 7) * 5 + 1;
-      const rows = [0, 1, 2, 3, 4].map(i => startBlock + i);
-      const miss = pick(rows), askRoman = level === 1 ? true : Math.random() < 0.6;
-      const table = `<table class="ptable rtab" dir="ltr">${rows.map(x => `<tr><td>${x === miss && !askRoman ? '<b>?</b>' : x}</td><td>${x === miss && askRoman ? '<b>?</b>' : RM(toRoman(x))}</td></tr>`).join('')}</table>`;
-      if (askRoman) {
-        const r = toRoman(miss), wrong = new Set();
-        for (const x of shuffle([miss + 1, miss - 1, miss + 10, miss + 5, miss - 5])) if (x >= 1 && x <= 49 && wrong.size < 2) wrong.add(toRoman(x));
-        if (miss % 5 === 4) wrong.add(r.replace('IV', 'IIII').replace('IX', 'VIIII'));
-        while (wrong.size < 3) wrong.add(toRoman(miss + 2 + wrong.size));
-        return {
-          type: 'choice', text: `📋 השלימו בטבלה את המספר החסר בספרות רומיות:${table}`, answer: r, choices: shuffle([r, ...[...wrong].slice(0, 3)]),
-          hint: 'הסתכלו על השורה שלפני ועל השורה שאחרי – כל שורה גדלה ב־1.',
-          explain: `<p>${miss} = ${wb(miss)} = ${RM(r)}</p><div class="example">⚠️ לא כותבים אותה ספרה 4 פעמים: 4 = ${RM('IV')}, 9 = ${RM('IX')}, 14 = ${RM('XIV')}</div>`
-        };
-      }
+      const start = rand(0, level === 1 ? 3 : level === 2 ? 5 : 7) * 5 + 1;
+      const rows = [0, 1, 2, 3, 4].map(i => start + i);
+      const miss = pick(rows), r = toRoman(miss);
+      const table = `<table class="ptable rtab" dir="ltr"><tr class="rhead"><td>מספר</td><td>ספרות רומיות</td></tr>${rows.map(x =>
+        `<tr><td><b>${x}</b></td><td>${x === miss ? '<span class="rslot">?</span>' : RM(toRoman(x))}</td></tr>`).join('')}</table>`;
       return {
-        type: 'number', text: `📋 השלימו בטבלה את המספר החסר בספרות שלנו:${table}`, answer: miss,
-        distractors: cleanDistractors(miss, [miss + 1, miss - 1, miss + 10, miss + 5], 3),
-        hint: 'קראו את המספר הרומי שבשורה, או ספרו מהשורה שלפניה.',
-        explain: `<p>${RM(toRoman(miss))} = ${wb(miss)} = <b>${miss}</b></p>`
+        type: 'roman', text: `📋 השלימו בטבלה את המספר החסר בספרות רומיות:${table}`, answer: r, distractors: romanWrong(miss),
+        hint: `${miss} = ${wb(miss)}. הסתכלו גם על השורה שלפני ועל השורה שאחרי.`,
+        explain: `<p>${miss} = ${wb(miss)} = ${RM(r)}</p><div class="example">⚠️ לא כותבים אותה ספרה 4 פעמים: 4 = ${RM('IV')}, 9 = ${RM('IX')}, 14 = ${RM('XIV')}</div>`
       };
     },
-    // 3. כתבו בשיטה הרומית (כמו תרגיל 3 בחוברת: 2, 7, 9, 11, 12, 21, 25, 30, 39)
+    // 3. כתבו בשיטה הרומית (תרגיל 3 בחוברת: 2, 7, 9, 11, 12, 21, 25, 30, 39)
     rwrite2(level) {
       const n = level === 1 ? rand(2, 12) : level === 2 ? rand(13, 39) : rand(13, 49), r = toRoman(n);
-      const wrong = new Set();
-      for (const t of [r.replace('IX', 'VIIII').replace('IV', 'IIII').replace('XL', 'XXXX'), r + 'I', toRoman(n + 1), toRoman(n - 1), toRoman(n + 10 <= 49 ? n + 10 : n - 10), 'I' + r])
-        if (t !== r && wrong.size < 3) wrong.add(t);
       return {
-        type: 'choice', text: `✍️ כתבו בשיטה הרומית: <b>${n} = ?</b>`, answer: r, choices: shuffle([r, ...wrong]),
-        hint: 'קודם כותבים את העשרות (X), ואחר כך את האחדות. 4 = IV, 9 = IX.',
-        explain: `<p class="big">${n} = ${wb(n)}</p><p>${n} = ${RM(r)}</p><div class="example">🔎 בדיקה: אין ספרה שכתובה יותר מ־3 פעמים ברצף.</div>`
+        type: 'roman', text: `✍️ כתבו בשיטה הרומית:<br><span class="big" dir="ltr">${n} = <span class="rslot">?</span></span>`, answer: r, distractors: romanWrong(n),
+        hint: `קודם העשרות (X), אחר כך האחדות. ${n} = ${wb(n)}`,
+        explain: `<p class="big">${n} = ${wb(n)}</p><p>${n} = ${RM(r)}</p><div class="example">🔎 בדיקה: האם כתבתם את X ארבע פעמים, או את I ארבע פעמים? אם כן – משהו לא בסדר!</div>`
       };
     },
     // 4. מספר רומי → מספר בשיטה העשרונית (לפי הכללים: 10 + (5 − 1))
@@ -125,20 +119,20 @@
         explain: `<p class="big">${RM(r)} = ${wb(n)} = <b>${n}</b></p>`
       };
     },
-    // 5. כתבו את התרגיל בשיטה העשרונית ופתרו (כמו תרגיל 4 בחוברת – התשובה בדגלים הרומיים)
+    // 5. כתבו את התרגיל בשיטה העשרונית ופתרו (תרגיל 4 בחוברת) – כותבים את התוצאה ברומית, כמו על הדגלים
     rcalc(level) {
       let a, b, op;
       if (level === 1) { op = '+'; a = rand(1, 12); b = rand(1, 12); }
       else if (level === 2) { op = pick(['+', '−']); a = rand(5, 25); b = rand(1, op === '−' ? a - 1 : 20); }
       else { op = pick(['×', ':', '+', '−']); if (op === '×') { a = rand(2, 6); b = rand(2, 5); } else if (op === ':') { b = rand(2, 4); a = b * rand(2, 6); } else { a = rand(10, 30); b = rand(2, op === '−' ? a - 1 : 15); } }
       const v = op === '+' ? a + b : op === '−' ? a - b : op === '×' ? a * b : a / b, r = toRoman(v);
-      const wrong = new Set();
-      for (const x of shuffle([v + 1, v - 1, v + 10, v - 10, v + 2]).filter(x => x >= 1 && x <= 49)) if (wrong.size < 3) wrong.add(toRoman(x));
       return {
-        type: 'choice', text: `🚩 כתבו את התרגיל בשיטה העשרונית ופתרו. איזה דגל מתאים לתוצאה?<br><span class="big">${RM(toRoman(a))} ${op} ${RM(toRoman(b))} = ?</span>`,
-        answer: r, choices: shuffle([r, ...wrong]),
-        hint: `קודם הופכים: ${RM(toRoman(a))} = ? ו־${RM(toRoman(b))} = ?. פותרים, ואז כותבים את התוצאה ברומית.`,
-        explain: `<ol class="steps"><li>${RM(toRoman(a))} ${op} ${RM(toRoman(b))}</li><li>${m(a + ' ' + op + ' ' + b + ' = ' + v)}</li><li>${v} = ${RM(r)} 🚩</li></ol>`
+        type: 'roman', text: `🚩 כתבו את התרגיל בשיטה העשרונית ופתרו. כתבו את התוצאה ברומית:<br>
+          <span class="big" dir="ltr">${RM(toRoman(a))} ${op} ${RM(toRoman(b))} = <span class="rslot">?</span></span>
+          <div class="muted small" dir="ltr">${a} ${op} ${b} = ?</div>`,
+        answer: r, distractors: romanWrong(v),
+        hint: `${RM(toRoman(a))} = ${a}, ${RM(toRoman(b))} = ${b}. פתרו ${a} ${op} ${b}, וכתבו את התוצאה ברומית.`,
+        explain: `<div class="example" dir="ltr">${RM(toRoman(a))} ${op} ${RM(toRoman(b))} = ${RM(r)}<br>${a} ${op} ${b} = ${v}</div><p>${v} = ${wb(v)} 🚩</p>`
       };
     },
     // ---------- ספרות רומיות (חידות) ----------
@@ -312,6 +306,7 @@
 
   MG.registerTopic({
     id: 'roman', title: 'ספרות רומיות', subtitle: 'הכרת השיטה הרומית – כמו בחוברת, עם עוד תרגול', icon: '🏛️', grade: 'ה', noCap: true,
+    sheet: 'roman-sheet.html', sheetName: 'דף עבודה כמו בחוברת (דפים חדשים בלי הגבלה)',
     skills: {
       rmatch: { name: 'מתיחת קו: מספר ↔ רומי', icon: '✏️', alt: 0, parentTip: 'כתבו על פתקים 3, 7, 12, 20 ובפתקים אחרים את הרומיים – וחברו זוגות.' },
       rtable: { name: 'השלמת הטבלה', icon: '📋', alt: 2, parentTip: 'כתבו יחד את טבלת 1–20 ברומית, כמו בחוברת.' },
